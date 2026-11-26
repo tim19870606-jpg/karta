@@ -1,0 +1,721 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="theme-color" content="#2e1114">
+<title>Карта KML</title>
+<link rel="stylesheet" href="lib/leaflet.css">
+<style>
+*{box-sizing:border-box}
+:root{--bg:#2e1114;--panel:#3a1517;--line:#64485c;--text:#f2eef0;--muted:#adadad;--acc:#83677b;--prim:#501b1d}
+html,body{height:100%;margin:0;background:var(--bg);color:var(--text);font:15px/1.4 Arial,sans-serif;overflow:hidden;overscroll-behavior:none}
+button,input,select{font:inherit}
+button{border:1px solid var(--acc);background:var(--line);color:var(--text);border-radius:10px;padding:10px 12px;min-height:44px;cursor:pointer;touch-action:manipulation}
+button:active{background:var(--acc)}
+button.primary{background:var(--prim);border-color:var(--muted);font-weight:700}
+button.danger{background:#5a1418;border-color:#b4545c}
+button.on{background:#2a7d4f;border-color:#7dffb0}
+input[type=text],input[type=search],select{width:100%;padding:11px;background:#1e0a0c;color:#fff;border:1px solid var(--acc);border-radius:10px;font-size:16px}
+input[type=checkbox]{width:22px;height:22px;accent-color:var(--acc);flex:0 0 auto}
+input[type=range]{width:100%;accent-color:var(--acc)}
+#wrap{height:100dvh;display:flex;flex-direction:column}
+#mapwrap{flex:1;position:relative;min-height:0}
+#map{position:absolute;inset:0;background:#1a0a0c}
+#bar{display:flex;gap:6px;padding:6px 8px calc(6px + env(safe-area-inset-bottom));background:linear-gradient(180deg,#2e1114,#260d10);border-top:1px solid var(--line)}
+#bar button{flex:1;display:flex;flex-direction:column;align-items:center;gap:2px;font-size:20px;line-height:1.1;padding:6px 4px}
+#bar small{font-size:11px;font-weight:700}
+#readout{position:absolute;z-index:1100;left:8px;top:calc(8px + env(safe-area-inset-top));max-width:calc(100% - 70px);padding:8px 11px;background:#2e1114e8;border:1px solid var(--acc);border-radius:10px;font:600 13px/1.35 Consolas,"Courier New",monospace;box-shadow:0 3px 12px #0006}
+#readout small{display:block;font:11px Arial,sans-serif;color:var(--muted)}
+#cross{position:absolute;z-index:1000;left:50%;top:50%;width:26px;height:26px;margin:-13px 0 0 -13px;pointer-events:none}
+#cross:before,#cross:after{content:"";position:absolute;background:#ffffffcc;box-shadow:0 0 3px #000}
+#cross:before{left:12px;top:0;width:2px;height:26px}
+#cross:after{top:12px;left:0;height:2px;width:26px}
+.sheet{display:none;position:absolute;z-index:1300;left:0;right:0;bottom:0;max-height:78%;overflow:auto;background:#3a1517;border:1px solid var(--acc);border-radius:16px 16px 0 0;padding:14px 14px 18px;box-shadow:0 -8px 28px #0008}
+.sheet.open{display:block}
+.sheet h2{font-size:17px;margin:0}
+.head{display:flex;justify-content:space-between;align-items:center;margin-bottom:10px}
+.sec{border:1px solid var(--line);background:#3e222a;border-radius:12px;padding:11px;margin-bottom:10px}
+.sec h3{font-size:14px;margin:0 0 8px}
+.row{display:flex;gap:7px;margin-top:8px}.row>*{flex:1;min-width:0}
+.small{font-size:12px;color:var(--muted);white-space:pre-line}
+.chk{display:flex;align-items:center;gap:10px;margin:8px 0}
+.item{background:#2a0f12;border:1px solid var(--line);border-radius:10px;padding:9px;margin-top:7px}
+.item .t{font-weight:700;overflow-wrap:anywhere}
+.frow{display:flex;align-items:center;gap:9px;margin-top:6px}
+.frow span{flex:1;min-width:0;overflow-wrap:anywhere}
+.frow button{min-height:38px;min-width:38px;padding:4px 8px}
+progress{width:100%;height:14px;margin-top:8px;accent-color:var(--acc)}
+.lbl span{position:absolute;transform:translate(-50%,-50%);font:800 14px Arial,sans-serif;white-space:nowrap;pointer-events:none;text-shadow:1px 1px 0 #000,-1px -1px 0 #000,1px -1px 0 #000,-1px 1px 0 #000,0 0 4px #000}
+.leaflet-bar a{background:#2e1114;color:#f2eef0;border-color:var(--line);width:42px!important;height:42px!important;line-height:42px!important;font-size:20px}
+.leaflet-popup-content-wrapper,.leaflet-popup-tip{background:#2e1114;color:#f2eef0;border:1px solid var(--acc)}
+.leaflet-popup-content{font-size:14px}
+.leaflet-popup-content .mg{font:600 12px Consolas,monospace;color:#cfc7cc;margin:6px 0}
+.leaflet-popup-content button{min-height:38px;padding:6px 10px;font-size:13px}
+.leaflet-control-attribution{background:#2e1114cc!important;color:var(--muted)!important;font-size:10px}
+.leaflet-control-attribution a{color:#cfc7cc!important}
+.leaflet-control-scale-line{background:#2e1114cc;color:#f2eef0;border-color:#adadad}
+#toast{position:fixed;left:50%;bottom:calc(84px + env(safe-area-inset-bottom));transform:translateX(-50%);max-width:min(560px,calc(100% - 24px));z-index:6000;background:#2e1114f2;border:1px solid var(--muted);border-radius:10px;padding:11px 15px;box-shadow:0 8px 28px #000a;white-space:pre-line;display:none}
+#dlg{position:fixed;inset:0;z-index:5000;background:#000a;display:none;align-items:center;justify-content:center;padding:14px}
+#dlg .box{width:min(440px,100%);background:#3a1517;border:1px solid var(--acc);border-radius:14px;padding:16px;max-height:90%;overflow:auto}
+#dlg .box b{display:block;margin-bottom:8px;font-size:16px;white-space:pre-line}
+#dlg .box p{margin:0 0 10px;white-space:pre-line;color:#e6dfe3}
+#dlg .box button{width:100%;margin-top:7px;text-align:left}
+</style>
+</head>
+<body>
+<div id="wrap">
+ <div id="mapwrap">
+  <div id="map"></div>
+  <div id="cross"></div>
+  <div id="readout">Центр: …</div>
+
+  <div class="sheet" id="pLayers">
+   <div class="head"><h2>☰ Шари й пошук</h2><button data-close="pLayers">✕</button></div>
+   <div class="sec">
+    <h3>Знайти клітинку за номером або назвою</h3>
+    <input type="search" id="q" placeholder="Наприклад, 15" autocomplete="off">
+    <div id="qres"></div>
+   </div>
+   <div class="sec">
+    <h3>Файли KML</h3>
+    <div id="fileList"></div>
+    <div class="row"><button id="bAdd" class="primary">📂 Відкрити KML-файл</button><button id="bFitAll">Показати все</button></div>
+   </div>
+   <div class="sec">
+    <h3>Карта</h3>
+    <label class="chk"><input type="checkbox" id="cSat" checked> Супутникове зображення</label>
+    <label class="chk"><input type="checkbox" id="cPlaces" checked> Назви населених пунктів</label>
+    <label class="chk"><input type="checkbox" id="cRoads" checked> Дороги та їхні підписи</label>
+    <label class="small" for="fs">Розмір номерів: <span id="fsv">14</span> px</label>
+    <input type="range" id="fs" min="9" max="32" value="14">
+   </div>
+  </div>
+
+  <div class="sheet" id="pOff">
+   <div class="head"><h2>⬇ Карта без інтернету</h2><button data-close="pOff">✕</button></div>
+   <div class="sec">
+    <div class="small">Збережи потрібну територію, поки є інтернет — потім карта працюватиме без нього. Краще на Wi-Fi.</div>
+    <label class="small" for="oArea" style="display:block;margin-top:10px">Яку територію зберегти</label>
+    <select id="oArea">
+     <option value="kml">Район мого KML (з запасом)</option>
+     <option value="kmlzp">Район KML + вся Запорізька область (до z13)</option>
+     <option value="zp">Лише Запорізька область</option>
+     <option value="view">Лише видима частина карти</option>
+    </select>
+    <label class="small" for="oMax" style="display:flex;justify-content:space-between;margin-top:10px">Найбільше наближення <span id="oMaxV">z17</span></label>
+    <input type="range" id="oMax" min="10" max="18" value="17">
+    <div id="oEst" class="small"></div>
+    <div class="row"><button id="oGo" class="primary">⬇ Завантажити</button><button id="oStop" disabled>✕ Зупинити</button></div>
+    <progress id="oProg" value="0" max="1"></progress>
+    <div id="oStat" class="small"></div>
+   </div>
+   <div class="sec">
+    <label class="chk"><input type="checkbox" id="oAuto" checked> Запам’ятовувати ділянки, які я переглядаю онлайн</label>
+    <div id="oStore" class="small"></div>
+    <button id="oClear" class="danger" style="width:100%;margin-top:8px">🗑 Очистити збережену карту</button>
+    <div class="small" style="margin-top:8px">Підказка: z13 ≈ села, z15 ≈ вулиці, z17 ≈ будинки. Вся область на z17 — це гігабайти, тому для області вистачає z13.</div>
+   </div>
+  </div>
+ </div>
+ <div id="bar">
+  <button id="bKml"><span>📂</span><small>KML</small></button>
+  <button id="bLayers"><span>☰</span><small>Шари</small></button>
+  <button id="bOff"><span>⬇</span><small>Офлайн</small></button>
+  <button id="bGps"><span>⌖</span><small>GPS</small></button>
+ </div>
+</div>
+<div id="toast"></div>
+<div id="dlg"><div class="box"><b id="dT"></b><p id="dP"></p><div id="dB"></div></div></div>
+<input type="file" id="kmlInput" multiple style="display:none">
+
+<script src="lib/mgrs.min.js"></script>
+<script id="core">
+"use strict";
+/* ===== Ядро без Leaflet: розбір KML, MGRS, плитки ===== */
+const esc=s=>String(s==null?"":s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+
+// --- MGRS ---
+const UTM_A=6378137,UTM_F=1/298.257223563,UTM_K0=0.9996,UTM_E2=UTM_F*(2-UTM_F),UTM_EP2=UTM_E2/(1-UTM_E2);
+function toUtm(lat,lng){
+ const zone=Math.min(60,Math.max(1,Math.floor((lng+180)/6)+1));
+ const e2=UTM_E2,ep2=UTM_EP2,a=UTM_A,k0=UTM_K0;
+ const phi=lat*Math.PI/180,lam=lng*Math.PI/180,sin=Math.sin(phi),cos=Math.cos(phi),tan=Math.tan(phi);
+ const N=a/Math.sqrt(1-e2*sin*sin),T=tan*tan,C=ep2*cos*cos,A=cos*(lam-((zone-1)*6-180+3)*Math.PI/180);
+ const M=a*((1-e2/4-3*e2*e2/64-5*e2**3/256)*phi-(3*e2/8+3*e2*e2/32+45*e2**3/1024)*Math.sin(2*phi)+(15*e2*e2/256+45*e2**3/1024)*Math.sin(4*phi)-(35*e2**3/3072)*Math.sin(6*phi));
+ const e=k0*N*(A+(1-T+C)*A**3/6+(5-18*T+T*T+72*C-58*ep2)*A**5/120)+500000;
+ let n=k0*(M+N*tan*(A*A/2+(5-T+9*C+4*C*C)*A**4/24+(61-58*T+T*T+600*C-330*ep2)*A**6/720));
+ if(lat<0)n+=10000000;
+ return{zone,e,n};
+}
+function mgrsOwn(lat,lng){
+ if(lat<-80||lat>84)return"—";
+ const u=toUtm(lat,lng),bands="CDEFGHJKLMNPQRSTUVWX",band=bands[Math.min(19,Math.max(0,Math.floor((lat+80)/8)))];
+ const sets=["STUVWXYZ","ABCDEFGH","JKLMNPQR"],rows="ABCDEFGHJKLMNPQRSTUV";
+ const col=sets[u.zone%3][Math.floor(u.e/100000)-1];
+ const row=rows[(Math.floor(u.n/100000)+(u.zone%2===0?5:0))%20];
+ const pad=v=>String(Math.floor(v%100000)).padStart(5,"0");
+ return`${u.zone}${band}${col}${row}${pad(u.e)}${pad(u.n)}`;
+}
+function mgrsAt(lat,lng){
+ try{if(typeof mgrs!=="undefined"&&mgrs.forward){const r=mgrs.forward([lng,lat],5);if(r)return r;}}catch(e){}
+ return mgrsOwn(lat,lng);
+}
+const mgrsPretty=m=>m.replace(/^(\d{1,2}[A-Z])([A-Z]{2})(\d{5})(\d{5})$/,"$1 $2 $3 $4");
+
+// --- Тайли ---
+function tileXY(lat,lng,z){
+ const n=2**z,la=Math.max(-85,Math.min(85,lat))*Math.PI/180;
+ const x=Math.floor((lng+180)/360*n),y=Math.floor((1-Math.log(Math.tan(la)+1/Math.cos(la))/Math.PI)/2*n);
+ return[Math.max(0,Math.min(n-1,x)),Math.max(0,Math.min(n-1,y))];
+}
+function tileRanges(bb,minZ,maxZ){ // bb=[пд,зх,пн,сх]
+ const out=[];
+ for(let z=minZ;z<=maxZ;z++){
+  const[x1,y1]=tileXY(bb[2],bb[1],z),[x2,y2]=tileXY(bb[0],bb[3],z);
+  out.push({z,x1,x2,y1,y2,n:(x2-x1+1)*(y2-y1+1)});
+ }
+ return out;
+}
+
+// --- KML ---
+function KC(h){ // KML-колір aabbggrr → css
+ h=String(h||"").trim().replace("#","");
+ if(!/^[0-9a-f]{8}$/i.test(h))return null;
+ return{color:"#"+h.slice(6,8)+h.slice(4,6)+h.slice(2,4),opacity:parseInt(h.slice(0,2),16)/255};
+}
+const kids=(el,n)=>Array.from(el.children).filter(c=>c.localName===n);
+const kid=(el,n)=>kids(el,n)[0]||null;
+const txt=(el,n)=>{const k=kid(el,n);return k?k.textContent.trim():""};
+function readStyle(st){
+ const o={};
+ const ls=kid(st,"LineStyle");
+ if(ls){const c=KC(txt(ls,"color"));if(c){o.line=c.color;o.lineOp=c.opacity;}const w=parseFloat(txt(ls,"width"));if(w>0)o.width=w;}
+ const ps=kid(st,"PolyStyle");
+ if(ps){o.hasPoly=true;o.fill=txt(ps,"fill")!=="0";const c=KC(txt(ps,"color"));if(c){o.fillColor=c.color;o.fillOp=c.opacity;}if(txt(ps,"outline")==="0")o.noOutline=true;}
+ const is=kid(st,"IconStyle");
+ if(is){const sc=parseFloat(txt(is,"scale"));if(!isNaN(sc))o.iconScale=sc;const c=KC(txt(is,"color"));if(c)o.iconColor=c.color;}
+ const lb=kid(st,"LabelStyle");
+ if(lb){const c=KC(txt(lb,"color"));if(c)o.label=c.color;}
+ return o;
+}
+function coords(s){
+ return String(s).trim().split(/\s+/).map(t=>{const p=t.split(",");return[parseFloat(p[1]),parseFloat(p[0])];}).filter(p=>isFinite(p[0])&&isFinite(p[1]));
+}
+function parseKmlModel(text,fileName){
+ const doc=new DOMParser().parseFromString(text,"application/xml");
+ if(doc.getElementsByTagName("parsererror").length)throw new Error("помилка XML — файл пошкоджений або це не KML");
+ const kmlEl=doc.documentElement;
+ if(!kmlEl||String(kmlEl.localName).toLowerCase()!=="kml")throw new Error("це не KML-файл");
+ const styles={},maps={};
+ Array.from(doc.getElementsByTagNameNS("*","Style")).forEach(s=>{
+  if(s.parentNode&&s.parentNode.localName==="Placemark")return;
+  const id=s.getAttribute("id");if(id)styles[id]=readStyle(s);
+ });
+ Array.from(doc.getElementsByTagNameNS("*","StyleMap")).forEach(m=>{
+  const id=m.getAttribute("id");if(!id)return;
+  kids(m,"Pair").forEach(p=>{if(txt(p,"key")==="normal"){const su=txt(p,"styleUrl");if(su)maps[id]=su.replace(/^#/,"");}});
+ });
+ const resolve=pm=>{
+  const inl=kid(pm,"Style");if(inl)return readStyle(inl);
+  let su=txt(pm,"styleUrl").replace(/^#/,"");if(maps[su])su=maps[su];
+  return styles[su]||{};
+ };
+ const mk=(name,parent)=>{const n={name,parent,children:[],feats:[],count:0};if(parent)parent.children.push(n);return n;};
+ const root=mk(fileName,null),b={s:90,w:180,n:-90,e:-180};let total=0;
+ const ext=(la,lo)=>{if(la<b.s)b.s=la;if(la>b.n)b.n=la;if(lo<b.w)b.w=lo;if(lo>b.e)b.e=lo;};
+ function place(pm,node){
+  const name=txt(pm,"name"),desc=txt(pm,"description"),st=resolve(pm);
+  Array.from(pm.getElementsByTagNameNS("*","Polygon")).forEach(g=>{
+   const ob=g.getElementsByTagNameNS("*","outerBoundaryIs")[0],oc=ob?ob.getElementsByTagNameNS("*","coordinates")[0]:null;
+   if(!oc)return;
+   const rings=[coords(oc.textContent)];
+   Array.from(g.getElementsByTagNameNS("*","innerBoundaryIs")).forEach(ib=>{const ic=ib.getElementsByTagNameNS("*","coordinates")[0];if(ic){const r=coords(ic.textContent);if(r.length>=3)rings.push(r);}});
+   if(rings[0].length<3)return;
+   rings[0].forEach(p=>ext(p[0],p[1]));
+   node.feats.push({t:"poly",name,desc,st,rings});total++;
+  });
+  Array.from(pm.getElementsByTagNameNS("*","LineString")).forEach(g=>{
+   const c=g.getElementsByTagNameNS("*","coordinates")[0];if(!c)return;
+   const pts=coords(c.textContent);if(pts.length<2)return;
+   pts.forEach(p=>ext(p[0],p[1]));
+   node.feats.push({t:"line",name,desc,st,pts});total++;
+  });
+  Array.from(pm.getElementsByTagNameNS("*","Point")).forEach(g=>{
+   const c=g.getElementsByTagNameNS("*","coordinates")[0];if(!c)return;
+   const pts=coords(c.textContent);if(!pts.length)return;
+   ext(pts[0][0],pts[0][1]);
+   node.feats.push({t:"pt",name,desc,st,ll:pts[0]});total++;
+  });
+ }
+ function walk(el,node){
+  Array.from(el.children).forEach(c=>{
+   const ln=c.localName;
+   if(ln==="Folder"||ln==="Document"){
+    const sub=(ln==="Document"&&node===root&&el===kmlEl)?node:mk(txt(c,"name")||(ln==="Folder"?"Папка":"Документ"),node);
+    walk(c,sub);
+   }else if(ln==="Placemark")place(c,node);
+  });
+ }
+ walk(kmlEl,root);
+ const sum=n=>{n.count=n.feats.length+n.children.reduce((s,c)=>s+sum(c),0);return n.count;};
+ sum(root);
+ return{name:fileName,root,total,bounds:total?[[b.s,b.w],[b.n,b.e]]:null};
+}
+</script>
+
+<script src="lib/leaflet.js"></script>
+<script id="app">
+"use strict";
+const $=id=>document.getElementById(id);
+const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,8);
+const LS={
+ get(k,d){try{const v=localStorage.getItem("kr_"+k);return v===null?d:JSON.parse(v);}catch(e){return d;}},
+ set(k,v){try{localStorage.setItem("kr_"+k,JSON.stringify(v));}catch(e){}}
+};
+
+/* ---------- Повідомлення й діалоги ---------- */
+let toastT=null;
+function toast(msg,ms){const t=$("toast");t.textContent=msg;t.style.display="block";clearTimeout(toastT);toastT=setTimeout(()=>t.style.display="none",ms||5000);}
+function dialog(title,text,buttons){
+ return new Promise(res=>{
+  $("dT").textContent=title;$("dP").textContent=text||"";
+  const box=$("dB");box.innerHTML="";
+  buttons.forEach(b=>{const el=document.createElement("button");el.textContent=b.label;if(b.cls)el.className=b.cls;el.onclick=()=>{$("dlg").style.display="none";res(b.value);};box.appendChild(el);});
+  $("dlg").style.display="flex";
+ });
+}
+const confirmDlg=(title,text)=>dialog(title,text,[{label:"Так",value:true,cls:"primary"},{label:"Скасувати",value:false}]);
+function copyText(t){
+ const fallback=()=>{const ta=document.createElement("textarea");ta.value=t;document.body.appendChild(ta);ta.select();try{document.execCommand("copy");toast("Скопійовано:\n"+t);}catch(e){toast("Не вдалося скопіювати:\n"+t);}ta.remove();};
+ try{if(navigator.clipboard&&window.isSecureContext){navigator.clipboard.writeText(t).then(()=>toast("Скопійовано:\n"+t),fallback);return;}}catch(e){}
+ fallback();
+}
+
+/* ---------- Сховище (IndexedDB): плитки та користувацькі KML ---------- */
+let dbp=null;
+function openDb(){
+ if(dbp)return dbp;
+ dbp=new Promise((res,rej)=>{
+  const r=indexedDB.open("karta_kml_reader_v1",1);
+  r.onupgradeneeded=()=>{const d=r.result;d.createObjectStore("tiles");d.createObjectStore("files",{keyPath:"name"});};
+  r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error);
+ });
+ return dbp;
+}
+const idb=(store,mode,fn)=>openDb().then(db=>new Promise(res=>{
+ let out=null;const tx=db.transaction(store,mode),rq=fn(tx.objectStore(store));
+ if(rq)rq.onsuccess=()=>{out=rq.result};
+ tx.oncomplete=()=>res(out);tx.onerror=tx.onabort=()=>res(null);
+})).catch(()=>null);
+const tGet=k=>idb("tiles","readonly",s=>s.get(k));
+const tHas=k=>idb("tiles","readonly",s=>s.count(k)).then(n=>n>0);
+const tPut=(k,buf,type)=>idb("tiles","readwrite",s=>s.put({b:buf,t:type||"image/png"},k));
+const tCount=()=>idb("tiles","readonly",s=>s.count()).then(n=>n||0);
+const tClear=()=>idb("tiles","readwrite",s=>s.clear());
+const fPut=(name,text)=>idb("files","readwrite",s=>s.put({name,text,added:Date.now()}));
+const fDel=name=>idb("files","readwrite",s=>s.delete(name));
+const fAll=()=>idb("files","readonly",s=>s.getAll()).then(a=>a||[]);
+
+/* ---------- Карта ---------- */
+const cfg={sat:true,places:true,roads:true,fs:14,auto:true,...LS.get("cfg",{})};
+const saveCfg=()=>LS.set("cfg",cfg);
+const map=L.map("map",{zoomControl:false,preferCanvas:true,maxZoom:19,attributionControl:true});
+map.attributionControl.setPrefix(false);
+L.control.zoom({position:"topright"}).addTo(map);
+L.control.scale({metric:true,imperial:false,position:"bottomleft"}).addTo(map);
+const view0=LS.get("view",null);
+map.setView(view0?[view0.lat,view0.lng]:[47.84,35.12],view0?view0.z:8);
+
+map.createPane("labelsRef");map.getPane("labelsRef").style.zIndex=650;map.getPane("labelsRef").style.pointerEvents="none";
+const sat=L.tileLayer("https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}",{maxZoom:19,attribution:"Imagery © Esri"});
+const places=L.tileLayer("https://services.arcgisonline.com/ArcGIS/rest/services/Reference/World_Boundaries_and_Places/MapServer/tile/{z}/{y}/{x}",{pane:"labelsRef",maxZoom:19});
+const roads=L.tileLayer("https://services.arcgisonline.com/ArcGIS/rest/services/Reference/World_Transportation/MapServer/tile/{z}/{y}/{x}",{pane:"labelsRef",maxZoom:19});
+
+/* плитки: спочатку збережені, потім мережа (і запам’ятовування, якщо увімкнено) */
+function patch(layer){
+ layer.createTile=function(coords,done){
+  const tile=document.createElement("img");tile.alt="";tile.setAttribute("role","presentation");
+  const url=this.getTileUrl(coords);let obj=null;
+  const freeObj=()=>{if(obj){URL.revokeObjectURL(obj);obj=null;}};
+  const net=()=>{tile.onload=()=>done(null,tile);tile.onerror=()=>done(new Error("tile"),tile);tile.src=url;};
+  const fromBlob=blob=>{obj=URL.createObjectURL(blob);tile.onload=()=>{freeObj();done(null,tile);};tile.onerror=()=>{freeObj();net();};tile.src=obj;};
+  tGet(url).then(v=>{
+   if(v){fromBlob(new Blob([v.b],{type:v.t||"image/png"}));return;}
+   if(cfg.auto&&navigator.onLine!==false){
+    fetch(url).then(r=>{if(!r.ok)throw 0;return r.blob();}).then(b=>{b.arrayBuffer().then(buf=>tPut(url,buf,b.type));fromBlob(b);}).catch(net);
+    return;
+   }
+   net();
+  });
+  return tile;
+ };
+}
+[sat,places,roads].forEach(patch);
+const setLayer=(l,on)=>{on?(!map.hasLayer(l)&&l.addTo(map)):(map.hasLayer(l)&&map.removeLayer(l));};
+function applyBase(){setLayer(sat,cfg.sat);setLayer(places,cfg.places);setLayer(roads,cfg.roads);}
+applyBase();
+
+/* ---------- Відображення KML ---------- */
+const files=[];
+const labelLayer=L.layerGroup().addTo(map);
+const MAX_LABELS=900;
+let labelHint="";
+
+function isVis(node){for(let n=node;n;n=n.parent){if(!n.visible)return false;}return true;}
+function setNodeVisible(node,v){
+ node.visible=v;
+ if(node.parent){v?node.parent.group.addLayer(node.group):node.parent.group.removeLayer(node.group);}
+ else{v?node.group.addTo(map):map.removeLayer(node.group);}
+ renderLabels();
+}
+function openInfo(ll,title,desc){
+ const d=document.createElement("div");
+ const b=document.createElement("b");b.textContent=title||"Точка";d.appendChild(b);
+ if(desc){const p=document.createElement("div");p.textContent=String(desc).replace(/<[^>]*>/g," ").replace(/&nbsp;/g," ").replace(/\s+/g," ").trim();d.appendChild(p);}
+ const m=mgrsAt(ll.lat,ll.lng),mg=document.createElement("div");mg.className="mg";
+ mg.textContent=mgrsPretty(m)+"\n"+ll.lat.toFixed(6)+", "+ll.lng.toFixed(6);mg.style.whiteSpace="pre-line";d.appendChild(mg);
+ const btn=document.createElement("button");btn.textContent="⧉ Копіювати MGRS";btn.onclick=()=>copyText(m);d.appendChild(btn);
+ L.popup({maxWidth:300,autoPanPadding:[20,70]}).setLatLng(ll).setContent(d).openOn(map);
+}
+function buildFile(model,bundled){
+ const f={id:uid(),name:model.name,bundled,model,labels:[],index:[],bounds:model.bounds};
+ const build=node=>{
+  node.group=L.featureGroup();node.visible=true;node.file=f;
+  node.feats.forEach(ft=>{
+   const st=ft.st||{};
+   if(ft.t==="poly"){
+    const layer=L.polygon(ft.rings,{color:st.line||"#ffcf40",weight:st.width||2,opacity:st.noOutline?0:(st.lineOp==null?1:st.lineOp),fill:!!(st.hasPoly&&st.fill),fillColor:st.fillColor||st.line||"#ffffff",fillOpacity:st.fillOp==null?.4:st.fillOp,lineJoin:"miter",bubblingMouseEvents:false});
+    layer.on("click",e=>openInfo(e.latlng,ft.name,ft.desc));
+    node.group.addLayer(layer);
+    if(ft.name)f.index.push({q:ft.name.toLowerCase(),name:ft.name,layer,node});
+   }else if(ft.t==="line"){
+    const layer=L.polyline(ft.pts,{color:st.line||"#ffcf40",weight:st.width||3,opacity:st.lineOp==null?1:st.lineOp,bubblingMouseEvents:false});
+    layer.on("click",e=>openInfo(e.latlng,ft.name,ft.desc));
+    node.group.addLayer(layer);
+   }else if(ft.t==="pt"){
+    const ll=L.latLng(ft.ll[0],ft.ll[1]);
+    if(st.iconScale!==0){
+     const m=L.circleMarker(ll,{radius:7,color:"#ffffff",weight:2,fillColor:st.iconColor||"#ffd166",fillOpacity:1,bubblingMouseEvents:false});
+     m.on("click",e=>openInfo(ll,ft.name,ft.desc));
+     node.group.addLayer(m);
+     if(ft.name)f.index.push({q:ft.name.toLowerCase(),name:ft.name,layer:m,node,pt:ll});
+    }
+    if(ft.name)f.labels.push({ll,name:ft.name,color:st.label||st.iconColor||"#ffffff",node});
+   }
+  });
+  node.children.forEach(c=>{build(c);node.group.addLayer(c.group);});
+ };
+ build(model.root);
+ return f;
+}
+function addFile(name,text,bundled){
+ const model=parseKmlModel(text,name);
+ const old=files.findIndex(x=>x.name===name);
+ if(old>=0){map.removeLayer(files[old].model.root.group);files.splice(old,1);}
+ const f=buildFile(model,bundled);
+ files.push(f);f.model.root.group.addTo(map);
+ renderLabels();renderFiles();
+ return f;
+}
+function removeFile(f){
+ map.removeLayer(f.model.root.group);
+ files.splice(files.indexOf(f),1);
+ if(!f.bundled)fDel(f.name);
+ renderLabels();renderFiles();
+}
+function renderLabels(){
+ labelLayer.clearLayers();labelHint="";
+ const view=map.getBounds().pad(.1),vis=[];
+ for(const f of files){
+  if(!f.model.root.visible)continue;
+  for(const l of f.labels){
+   if(view.contains(l.ll)&&isVis(l.node)){vis.push(l);if(vis.length>MAX_LABELS)break;}
+  }
+  if(vis.length>MAX_LABELS)break;
+ }
+ if(vis.length>MAX_LABELS){labelHint="Номери приховано — наблизь карту";}
+ else vis.forEach(l=>{
+  L.marker(l.ll,{interactive:false,keyboard:false,icon:L.divIcon({className:"lbl",iconSize:[0,0],html:`<span style="font-size:${cfg.fs}px;color:${esc(l.color)}">${esc(l.name)}</span>`})}).addTo(labelLayer);
+ });
+ updateReadout();
+}
+function unionBounds(onlyVisible){
+ let b=null;
+ files.forEach(f=>{if(!f.bounds||(onlyVisible&&!f.model.root.visible))return;const x=L.latLngBounds(f.bounds);b=b?b.extend(x):x;});
+ return b;
+}
+function fitAll(){const b=unionBounds(true);if(b)map.fitBounds(b.pad(.1),{maxZoom:18});else toast("Немає відкритих KML-файлів.");}
+
+/* ---------- Список файлів і пошук ---------- */
+function renderFiles(){
+ const box=$("fileList");box.innerHTML="";
+ if(!files.length){box.innerHTML='<div class="small">Файлів ще немає. Натисни «Відкрити KML-файл».</div>';return;}
+ files.forEach(f=>{
+  const it=document.createElement("div");it.className="item";
+  const row=document.createElement("div");row.className="frow";
+  const cb=document.createElement("input");cb.type="checkbox";cb.checked=f.model.root.visible;cb.onchange=()=>setNodeVisible(f.model.root,cb.checked);
+  const nm=document.createElement("span");nm.className="t";nm.textContent=f.name+"  ("+f.model.total+")";
+  const go=document.createElement("button");go.textContent="↗";go.title="Показати на карті";
+  go.onclick=()=>{if(f.bounds){closeSheets();map.fitBounds(L.latLngBounds(f.bounds).pad(.1),{maxZoom:18});}else toast("У файлі немає об’єктів.");};
+  row.append(cb,nm,go);
+  if(!f.bundled){const del=document.createElement("button");del.textContent="×";del.className="danger";del.title="Видалити файл";
+   del.onclick=async()=>{if(await confirmDlg("Видалити файл?",f.name))removeFile(f);};row.append(del);}
+  it.appendChild(row);
+  const folders=(node,depth)=>node.children.forEach(c=>{
+   const r=document.createElement("div");r.className="frow";r.style.marginLeft=(depth*18)+"px";
+   const k=document.createElement("input");k.type="checkbox";k.checked=c.visible;k.onchange=()=>setNodeVisible(c,k.checked);
+   const s=document.createElement("span");s.textContent=c.name+" ("+c.count+")";s.className="small";
+   r.append(k,s);it.appendChild(r);folders(c,depth+1);
+  });
+  folders(f.model.root,1);
+  box.appendChild(it);
+ });
+}
+function revealNode(node){for(let n=node;n;n=n.parent){if(!n.visible)setNodeVisible(n,true);}renderFiles();}
+function runSearch(){
+ const q=$("q").value.trim().toLowerCase(),out=$("qres");out.innerHTML="";
+ if(!q)return;
+ const hits=[];
+ files.forEach(f=>f.index.forEach(e=>{
+  const rank=e.q===q?0:e.q.startsWith(q)?1:e.q.includes(q)?2:9;
+  if(rank<9)hits.push({e,f,rank});
+ }));
+ hits.sort((a,b)=>a.rank-b.rank||a.e.name.localeCompare(b.e.name,"uk",{numeric:true}));
+ if(!hits.length){out.innerHTML='<div class="small" style="margin-top:7px">Нічого не знайдено.</div>';return;}
+ hits.slice(0,25).forEach(h=>{
+  const r=document.createElement("div");r.className="item frow";
+  const s=document.createElement("span");s.textContent=h.e.name+"  · "+h.f.name;
+  const b=document.createElement("button");b.textContent="↗";b.className="primary";
+  b.onclick=()=>{
+   revealNode(h.e.node);closeSheets();
+   const ll=h.e.pt||h.e.layer.getBounds().getCenter();
+   if(h.e.layer.getBounds&&!h.e.pt)map.fitBounds(h.e.layer.getBounds().pad(2),{maxZoom:19});else map.setView(ll,Math.max(map.getZoom(),17));
+   setTimeout(()=>openInfo(ll,h.e.name,""),250);
+  };
+  r.append(s,b);out.appendChild(r);
+ });
+}
+$("q").addEventListener("input",runSearch);
+
+/* ---------- Координати центру ---------- */
+let gpsLast=null,rafId=0;
+function updateReadout(){
+ cancelAnimationFrame(rafId);
+ rafId=requestAnimationFrame(()=>{
+  const c=map.getCenter();
+  let t="Центр: "+mgrsPretty(mgrsAt(c.lat,c.lng));
+  if(gpsLast)t+="\nЯ: "+mgrsPretty(mgrsAt(gpsLast.lat,gpsLast.lng));
+  const r=$("readout");r.textContent="";r.append(document.createTextNode(t));
+  if(labelHint){const s=document.createElement("small");s.textContent=labelHint;r.appendChild(s);}
+ });
+}
+$("readout").style.whiteSpace="pre-line";
+$("readout").onclick=()=>{const c=map.getCenter();copyText(mgrsAt(c.lat,c.lng));};
+map.on("move",updateReadout);
+map.on("moveend",()=>{const c=map.getCenter();LS.set("view",{lat:c.lat,lng:c.lng,z:map.getZoom()});renderLabels();});
+map.on("click",e=>openInfo(e.latlng,"Точка",""));
+
+/* ---------- Панелі ---------- */
+function closeSheets(){document.querySelectorAll(".sheet").forEach(s=>s.classList.remove("open"));}
+function openSheet(id){const s=$(id),was=s.classList.contains("open");closeSheets();if(!was){s.classList.add("open");if(id==="pOff"){offUpdateEstimate();offStats();}}}
+document.querySelectorAll("[data-close]").forEach(b=>b.onclick=()=>closeSheets());
+$("bLayers").onclick=()=>openSheet("pLayers");
+$("bOff").onclick=()=>openSheet("pOff");
+$("bKml").onclick=()=>$("kmlInput").click();
+$("bAdd").onclick=()=>$("kmlInput").click();
+$("bFitAll").onclick=()=>{closeSheets();fitAll();};
+window.addEventListener("resize",()=>setTimeout(()=>map.invalidateSize(),150));
+window.addEventListener("orientationchange",()=>setTimeout(()=>map.invalidateSize(),300));
+
+$("kmlInput").onchange=async e=>{
+ const list=Array.from(e.target.files||[]);e.target.value="";
+ let last=null;
+ for(const file of list){
+  if(/\.kmz$/i.test(file.name)){toast("Файл «"+file.name+"» — KMZ. Збережи його як KML (у Google Earth: Файл → Зберегти як → KML) і відкрий знову.",9000);continue;}
+  try{
+   const text=await file.text();
+   const f=addFile(file.name,text,false);
+   await fPut(file.name,text);last=f;
+  }catch(err){toast("Не вдалося відкрити «"+file.name+"»: "+err.message,8000);}
+ }
+ if(last&&last.bounds){closeSheets();map.fitBounds(L.latLngBounds(last.bounds).pad(.1),{maxZoom:18});toast("Відкрито: "+last.name+"\nЩоб працювати без інтернету, відкрий «Офлайн» і збережи цей район.",7000);}
+};
+
+/* ---------- Налаштування шарів ---------- */
+$("cSat").checked=cfg.sat;$("cPlaces").checked=cfg.places;$("cRoads").checked=cfg.roads;
+$("cSat").onchange=()=>{cfg.sat=$("cSat").checked;saveCfg();applyBase();offUpdateEstimate();};
+$("cPlaces").onchange=()=>{cfg.places=$("cPlaces").checked;saveCfg();applyBase();offUpdateEstimate();};
+$("cRoads").onchange=()=>{cfg.roads=$("cRoads").checked;saveCfg();applyBase();offUpdateEstimate();};
+$("fs").value=cfg.fs;$("fsv").textContent=cfg.fs;
+$("fs").oninput=()=>{cfg.fs=+$("fs").value;$("fsv").textContent=cfg.fs;saveCfg();renderLabels();};
+$("oAuto").checked=cfg.auto;
+$("oAuto").onchange=()=>{cfg.auto=$("oAuto").checked;saveCfg();};
+
+/* ---------- GPS ---------- */
+let watchId=null,gpsLayer=null,gpsFirst=true;
+function stopGps(){
+ if(watchId!==null){try{navigator.geolocation.clearWatch(watchId);}catch(e){}watchId=null;}
+ if(gpsLayer){map.removeLayer(gpsLayer);gpsLayer=null;}
+ gpsLast=null;$("bGps").classList.remove("on");updateReadout();
+}
+$("bGps").onclick=()=>{
+ if(watchId!==null){stopGps();return;}
+ if(!navigator.geolocation){toast("Геолокація недоступна на цьому пристрої.");return;}
+ gpsFirst=true;$("bGps").classList.add("on");toast("Визначаю місцезнаходження…\nЯкщо система запитає дозвіл — натисни «Дозволити».",6000);
+ watchId=navigator.geolocation.watchPosition(pos=>{
+  const ll=L.latLng(pos.coords.latitude,pos.coords.longitude),acc=pos.coords.accuracy||0;
+  gpsLast=ll;
+  if(gpsLayer)map.removeLayer(gpsLayer);
+  gpsLayer=L.layerGroup([
+   L.circle(ll,{radius:acc,color:"#4cc9f0",weight:1,fillOpacity:.12,interactive:false}),
+   L.circleMarker(ll,{radius:8,color:"#fff",weight:2,fillColor:"#2f80ed",fillOpacity:1,interactive:false})
+  ]).addTo(map);
+  if(gpsFirst){gpsFirst=false;map.setView(ll,Math.max(map.getZoom(),16));}
+  updateReadout();
+ },err=>{
+  toast(err.code===1?"Доступ до місцезнаходження заборонено. Дозволь його в налаштуваннях телефона для цього застосунку.":"Не вдалося визначити місцезнаходження: "+err.message,8000);
+  stopGps();
+ },{enableHighAccuracy:true,maximumAge:2000,timeout:20000});
+};
+
+/* ---------- Офлайн-карта ---------- */
+const ZP=[46.4,34.1,48.2,37.4]; // [пд, зх, пн, сх] — прямокутник навколо Запорізької області із запасом
+const MIN_Z=7,KB={sat:30,lab:8};
+function activeTileLayers(){
+ const o=[];
+ if(map.hasLayer(sat))o.push({layer:sat,kb:KB.sat});
+ if(map.hasLayer(places))o.push({layer:places,kb:KB.lab});
+ if(map.hasLayer(roads))o.push({layer:roads,kb:KB.lab});
+ return o;
+}
+function kmlBox(){
+ const b=unionBounds(false);if(!b)return null;
+ const pad=.02;return[b.getSouth()-pad,b.getWest()-pad,b.getNorth()+pad,b.getEast()+pad];
+}
+function jobsFor(area,maxZ){
+ const map_=map.getBounds(),vb=[map_.getSouth(),map_.getWest(),map_.getNorth(),map_.getEast()],kb=kmlBox(),jobs=[];
+ if(area==="kml"||area==="kmlzp"){if(!kb)return null;jobs.push({bb:kb,maxZ});}
+ if(area==="kmlzp")jobs.push({bb:ZP,maxZ:13});
+ if(area==="zp")jobs.push({bb:ZP,maxZ:Math.min(maxZ,14)});
+ if(area==="view")jobs.push({bb:vb,maxZ});
+ return jobs;
+}
+function planOf(jobs){
+ const layers=activeTileLayers();let per=0;
+ jobs.forEach(j=>tileRanges(j.bb,MIN_Z,j.maxZ).forEach(r=>per+=r.n));
+ const kb=layers.reduce((s,l)=>s+l.kb,0)*per;
+ return{layers,total:per*layers.length,mb:kb/1024};
+}
+const fmtMb=mb=>mb<1024?Math.round(mb)+" МБ":(mb/1024).toFixed(1)+" ГБ";
+function offUpdateEstimate(){
+ $("oMaxV").textContent="z"+$("oMax").value;
+ const jobs=jobsFor($("oArea").value,+$("oMax").value);
+ if(!jobs){$("oEst").textContent="Спершу відкрий KML-файл — тоді можна зберегти його район.";return;}
+ const p=planOf(jobs);
+ $("oEst").textContent=p.layers.length?`≈ ${p.total.toLocaleString("uk")} плиток, ≈ ${fmtMb(p.mb)} (орієнтовно).`:"Увімкни хоча б один шар у «Шари».";
+}
+async function offStats(){
+ const n=await tCount();let t="Збережено плиток: "+n.toLocaleString("uk");
+ try{if(navigator.storage&&navigator.storage.estimate){const e=await navigator.storage.estimate();t+=` · зайнято ≈ ${Math.round((e.usage||0)/1048576)} МБ`;}}catch(e){}
+ $("oStore").textContent=t;
+}
+let job=null;
+function offBusy(b){$("oGo").disabled=b;$("oStop").disabled=!b;$("oArea").disabled=b;$("oMax").disabled=b;}
+async function startDownload(jobs,skipConfirm){
+ if(job)return;
+ const p=planOf(jobs);
+ if(!p.layers.length){toast("Увімкни хоча б один шар у «Шари».");return;}
+ if(p.total>150000){toast("Занадто багато плиток ("+p.total.toLocaleString("uk")+"). Зменш наближення або територію.");return;}
+ if(!skipConfirm&&(p.total>30000||p.mb>600)){
+  if(!(await confirmDlg("Велике завантаження","≈ "+p.total.toLocaleString("uk")+" плиток, ≈ "+fmtMb(p.mb)+". Краще на Wi-Fi. Продовжити?")))return;
+ }
+ try{if(navigator.storage&&navigator.storage.persist)navigator.storage.persist();}catch(e){}
+ const seen=new Set(),list=[];
+ jobs.forEach(j=>tileRanges(j.bb,MIN_Z,j.maxZ).forEach(r=>{
+  for(let x=r.x1;x<=r.x2;x++)for(let y=r.y1;y<=r.y2;y++)p.layers.forEach(l=>{
+   const u=L.Util.template(l.layer._url,{x,y,z:r.z,s:"a",r:""});
+   if(!seen.has(u)){seen.add(u);list.push(u);}
+  });
+ }));
+ job={stop:false,reason:""};offBusy(true);
+ const total=list.length;let idx=0,done=0,added=0,had=0,fail=0,consec=0,bytes=0;
+ $("oProg").max=total;$("oProg").value=0;
+ const upd=()=>{$("oProg").value=done;$("oStat").textContent=`${done.toLocaleString("uk")} / ${total.toLocaleString("uk")} · нових: ${added.toLocaleString("uk")} · вже були: ${had.toLocaleString("uk")} · помилок: ${fail}\nЗавантажено ≈ ${(bytes/1048576).toFixed(1)} МБ. Не закривай застосунок.`;};
+ async function worker(){
+  while(!job.stop){
+   const i=idx++;if(i>=total)return;
+   const url=list[i];
+   try{
+    if(await tHas(url))had++;
+    else{
+     const r=await fetch(url);if(!r.ok)throw new Error("HTTP "+r.status);
+     const buf=await r.arrayBuffer();if(!buf.byteLength)throw new Error("empty");
+     await tPut(url,buf,r.headers.get("content-type"));added++;bytes+=buf.byteLength;consec=0;
+    }
+   }catch(e){fail++;consec++;if(consec>=30){job.stop=true;job.reason="Сервер карт не відповідає (немає інтернету?).";}}
+   done++;if(done%15===0||done===total)upd();
+  }
+ }
+ await Promise.all(Array.from({length:5},worker));
+ upd();const stopped=job.stop,reason=job.reason;job=null;offBusy(false);offStats();
+ $("oStat").textContent+=stopped?("\n"+(reason||"Зупинено. Те, що вже збережено, працює без інтернету.")):"\nГотово! Ця територія тепер доступна без інтернету.";
+ if(!stopped)toast("Карту збережено. Тепер вона працює без інтернету.",6000);
+ [sat,places,roads].forEach(l=>l.redraw());
+}
+$("oArea").onchange=()=>{const a=$("oArea").value;$("oMax").value=(a==="zp")?13:(a==="view"?16:17);offUpdateEstimate();};
+$("oMax").oninput=offUpdateEstimate;
+$("oGo").onclick=()=>{const jobs=jobsFor($("oArea").value,+$("oMax").value);if(!jobs){toast("Спершу відкрий KML-файл.");return;}startDownload(jobs,false);};
+$("oStop").onclick=()=>{if(job){job.stop=true;job.reason="Зупинено. Те, що вже збережено, працює без інтернету.";}};
+$("oClear").onclick=async()=>{
+ if(job){toast("Спочатку зупини завантаження.");return;}
+ if(!(await confirmDlg("Очистити збережену карту?","KML-файли залишаться.")))return;
+ await tClear();offStats();toast("Збережену карту очищено.");
+};
+map.on("moveend",()=>{if($("pOff").classList.contains("open")&&$("oArea").value==="view")offUpdateEstimate();});
+
+async function firstRunPrompt(){
+ if(LS.get("prompted",false)||!files.some(f=>f.bundled)||navigator.onLine===false)return;
+ if((await tCount())>300)return;
+ const j1=jobsFor("kml",17),j2=jobsFor("kmlzp",17);if(!j1||!j2)return;
+ const p1=planOf(j1),p2=planOf(j2);if(!p1.layers.length)return;
+ const ch=await dialog("Карта без інтернету",
+  "Щоб застосунок працював без інтернету, один раз збережи детальну карту. Це робиться тільки зараз, краще на Wi-Fi.",
+  [{label:"Район сітки (до z17) — ≈ "+fmtMb(p1.mb),value:"kml",cls:"primary"},
+   {label:"Район сітки + вся Запорізька область (до z13) — ≈ "+fmtMb(p2.mb),value:"kmlzp"},
+   {label:"Пізніше",value:"later"},{label:"Не питати",value:"never"}]);
+ if(ch==="never")LS.set("prompted",true);
+ if(ch==="kml"||ch==="kmlzp"){
+  LS.set("prompted",true);openSheet("pOff");$("oArea").value=ch;$("oMax").value=17;offUpdateEstimate();
+  startDownload(ch==="kml"?j1:j2,true);
+ }
+}
+
+/* ---------- Запуск ---------- */
+window.addEventListener("offline",()=>toast("Інтернету немає. Працюють збережені ділянки карти й твій KML."));
+window.addEventListener("online",()=>toast("Інтернет знову є."));
+async function loadBundled(){
+ try{
+  const r=await fetch("kml/index.json",{cache:"no-store"});if(!r.ok)return;
+  const list=await r.json();
+  for(const name of list){
+   try{const t=await (await fetch("kml/"+encodeURIComponent(name))).text();addFile(name,t,true);}
+   catch(e){toast("Не вдалося прочитати «"+name+"»: "+e.message,8000);}
+  }
+ }catch(e){}
+}
+async function loadStored(){
+ for(const rec of await fAll()){try{addFile(rec.name,rec.text,false);}catch(e){}}
+}
+(async function init(){
+ renderFiles();updateReadout();
+ await loadBundled();await loadStored();
+ const b=unionBounds(true);
+ if(b)map.fitBounds(b.pad(.1),{maxZoom:18});
+ renderLabels();offUpdateEstimate();
+ if(!files.length)toast("Натисни «KML» внизу, щоб відкрити файл із сіткою.",7000);
+ setTimeout(firstRunPrompt,1200);
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,11 @@
+{
+  "appId": "ua.karta.kml",
+  "appName": "Карта KML",
+  "webDir": "www",
+  "server": {
+    "androidScheme": "https"
+  },
+  "android": {
+    "allowMixedContent": false
+  }
+}

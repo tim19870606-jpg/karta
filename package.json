@@ -1,0 +1,13 @@
+{
+  "name": "karta-kml",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Читалка KML з офлайн-картою",
+  "dependencies": {
+    "@capacitor/android": "^6.2.0",
+    "@capacitor/cli": "^6.2.0",
+    "@capacitor/core": "^6.2.0",
+    "leaflet": "1.9.4",
+    "mgrs": "1.0.0"
+  }
+}
