@@ -389,7 +389,7 @@ const PDR=(function(){
   o.len=o.len||{};
   const S={lat:o.lat,lng:o.lng,moving:false,uphill:false,steps:0,total:0,dist:0,offset:0,
    R:null,fx:0,fy:0,haveF:false,gLp:G,sm:0,p1:0,p2:0,t1:0,tLast:null,lastStep:-99,avgInt:.55,peakAvg:3,
-   ints:[],cad:0,mode:"walk",win:[],prevH:null,needAlign:o.mode==="pocket",calib:null,onStep:null,lastLen:0};
+   ints:[],cad:0,mode:"walk",win:[],prevH:null,needAlign:(o.needAlign!=null?!!o.needAlign:o.mode==="pocket"),calib:null,onStep:null,lastLen:0};
   const lenOf=m=>{const c=o.len[m];if(c>0)return c;const h=o.heightM;return m==="run"?.55*h:m==="up"?.33*h:.415*h;};
   function orient(al,be,ga){setR(rotM(al,be,ga));}
   function orientQ(x,y,z,w){ // кватерніон (пристрій → Земля), без проблем «карданового замка»
@@ -460,6 +460,7 @@ const PDR=(function(){
   return{
    orient,orientQ,motion,
    align(b){if(S.haveF)S.offset=w180(b-(rawHeading()+o.declination));S.prevH=w360(b);S.needAlign=false;},
+   resetF(){S.haveF=false;},
    setPos(la,lo){S.lat=la;S.lng=lo;},
    setMoving(v){S.moving=!!v;},
    setUphill(v){S.uphill=!!v;},
@@ -471,7 +472,7 @@ const PDR=(function(){
    state(){
     let h=null;
     if(o.mode==="hand"){if(S.haveF&&!S.needAlign)h=w360(rawHeading()+o.declination+S.offset);}else h=S.prevH;
-    return{lat:S.lat,lng:S.lng,steps:S.steps,total:S.total,dist:S.dist,heading:h,mode:S.mode,cad:S.cad,len:S.lastLen||lenOf(S.mode),needAlign:S.needAlign,hasOri:S.haveF,moving:S.moving};
+    return{raw:(o.mode==="hand"&&S.haveF)?w360(rawHeading()+o.declination):null,offset:S.offset,lat:S.lat,lng:S.lng,steps:S.steps,total:S.total,dist:S.dist,heading:h,mode:S.mode,cad:S.cad,len:S.lastLen||lenOf(S.mode),needAlign:S.needAlign,hasOri:S.haveF,moving:S.moving};
    }
   };
  }
@@ -933,15 +934,23 @@ $("pLenReset").onclick=()=>{pc.len={walk:null,run:null,up:null};savePc();if(eng)
 
 /* датчики */
 function onMotion(e){const g=e.accelerationIncludingGravity;if(!g||g.x==null||!eng)return;gotMotion=true;eng.motion(performance.now()/1000,g.x,g.y,g.z);}
-function onOriAbs(e){if(e.alpha==null||!eng||absSensor)return;gotOri=true;eng.orient(e.alpha,e.beta,e.gamma);}
+let relOk=false,relUsed=false,relTimer=null;
+function onOriAbs(e){
+ if(e.alpha==null||!eng||absSensor)return;
+ gotOri=true;
+ if(relUsed){relUsed=false;eng.resetF&&eng.resetF();eng.setNeedAlign(true);toast("З'явився компас: задайте курс кнопкою 🧭 ще раз.",6000);}
+ eng.orient(e.alpha,e.beta,e.gamma);
+}
 function onOriRel(e){
  if(gotOri||e.alpha==null||!eng||absSensor)return;
+ if(e.absolute!==true&&!relOk)return; // відносні дані (нуль = де увімкнули) не мішаємо з компасом: чекаємо абсолютні
+ if(e.absolute!==true)relUsed=true;
  eng.orient(e.alpha,e.beta,e.gamma);
  if(!e.absolute&&!relWarned){relWarned=true;eng.setNeedAlign(true);toast("Компас недоступний: напрямок задайте вручну кнопкою 🧭 (наведіть перехрестя вперед по ходу й натисніть).",9000);}
 }
 async function sensorsOn(){
  if(sensorCount++>0)return true;
- gotMotion=false;gotOri=false;relWarned=false;
+ gotMotion=false;gotOri=false;relWarned=false;relOk=false;relUsed=false;clearTimeout(relTimer);relTimer=setTimeout(()=>{relOk=true;},1500);
  try{
   if(typeof DeviceMotionEvent!=="undefined"&&typeof DeviceMotionEvent.requestPermission==="function"){
    const r=await DeviceMotionEvent.requestPermission();if(r!=="granted"){sensorCount=0;toast("Немає дозволу на датчики руху.");return false;}
@@ -952,7 +961,7 @@ async function sensorsOn(){
  window.addEventListener("deviceorientationabsolute",onOriAbs);
  window.addEventListener("deviceorientation",onOriRel);
  try{ // точніший варіант: кватерніон (без проблем, коли телефон стоїть вертикально)
-  if("AbsoluteOrientationSensor" in window){
+  if(pc.mode==="pocket"&&"AbsoluteOrientationSensor" in window){
    const s=new AbsoluteOrientationSensor({frequency:60,referenceFrame:"device"});
    s.addEventListener("reading",()=>{if(eng&&s.quaternion){gotOri=true;absSensor=s;eng.orientQ(s.quaternion[0],s.quaternion[1],s.quaternion[2],s.quaternion[3]);}});
    s.addEventListener("error",()=>{if(absSensor===s)absSensor=null;try{s.stop();}catch(e){}});
@@ -966,6 +975,7 @@ async function sensorsOn(){
 function sensorsOff(){
  if(sensorCount===0)return;
  if(--sensorCount>0)return;
+ clearTimeout(relTimer);
  window.removeEventListener("devicemotion",onMotion);
  window.removeEventListener("deviceorientationabsolute",onOriAbs);
  window.removeEventListener("deviceorientation",onOriRel);
@@ -993,7 +1003,7 @@ function clearPdrDraw(){
 function updateHud(){
  if(!eng||!pdrOn)return;
  const s=eng.state(),p=pdrPts[pdrPts.length-1];
- let t="👣 "+s.steps+" · "+Math.round(s.dist)+" м · "+(s.heading==null?"курс —":"курс "+Math.round(s.heading)+"°")+"\n"+MODE_UA[s.mode]+" · "+Math.round((s.cad||0)*60)+" кр/хв · крок "+Math.round(s.len*100)+" см\n"+mgrsPretty(mgrsAt(p[0],p[1]));
+ let t="👣 "+s.steps+" · "+Math.round(s.dist)+" м · "+(s.heading==null?"курс —":"курс "+Math.round(s.heading)+"°")+(s.raw!=null?" (компас "+Math.round(s.raw)+"°, поправка "+Math.round(s.offset)+"°)":"")+"\n"+MODE_UA[s.mode]+" · "+Math.round((s.cad||0)*60)+" кр/хв · крок "+Math.round(s.len*100)+" см\n"+mgrsPretty(mgrsAt(p[0],p[1]));
  if(nav){const ni=navUpdate(p,s.heading,s.len);t+="\n"+navText(ni,s.heading);
   if(ni&&!ni.end){const ll=L.latLng(ni.wp.lat,ni.wp.lng);if(!navRing)navRing=L.circleMarker(ll,{radius:16,color:"#ff9f1c",weight:3,fillOpacity:.1,interactive:false}).addTo(map);else navRing.setLatLng(ll);}
   else if(navRing){map.removeLayer(navRing);navRing=null;}}
@@ -1172,6 +1182,15 @@ $("pCmpBtn").onclick=()=>{
  cmp.to=setTimeout(()=>{if(cmp){if(Math.abs(cmp.C)<270){const c=cmp;cmpStop();cmp=null;$("pCmpInfo").textContent="Час вийшов: замало повороту ("+Math.round(Math.abs(c.C))+"°). Спробуйте ще раз.";}else cmpFinish();}},45000);
 };
 
+function alignWhenReady(b){
+ let n=0;
+ const t=setInterval(()=>{
+  if(!eng||!pdrOn){clearInterval(t);return;}
+  const st=eng.state();
+  if(st.hasOri){clearInterval(t);eng.align(b);toast("Курс задано по маршруту. Йдіть уздовж нього.",5000);}
+  else if(++n>30){clearInterval(t);toast("Датчик напрямку не відповідає. Задайте курс кнопкою 🧭.",7000);}
+ },150);
+}
 /* керування */
 function arm(kind){
  if(pdrArmed)return;
@@ -1190,19 +1209,22 @@ async function pdrStart(){
  nav=null;
  const ri=$("pRoute").value;
  if(ri!==""){const cd=routeCands()[+ri];if(cd){nav=navBuild(cd);if($("pStartAt").value==="first"){const w=cd.wps[0]||{lat:cd.line[0][0],lng:cd.line[0][1]};sp=[w.lat,w.lng];nav.next=cd.wps[0]?1:0;map.setView(sp,Math.max(map.getZoom(),16),{animate:false});}}}
- eng=PDR.create(Object.assign(engOpts(),{lat:sp[0],lng:sp[1]}));
+ eng=PDR.create(Object.assign(engOpts(),{lat:sp[0],lng:sp[1],needAlign:true}));
  eng._up=false;
  eng.onStep=onStep;
  if(!(await sensorsOn())){eng=null;return;}
  eng.setMoving(true);
  pdrPts=[[sp[0],sp[1]]];pdrOn=true;pdrPaused=false;pdrArmed=null;
- if(nav){$("hNavBtns").style.display="flex";$("hSnap").classList.remove("on");if(pc.mode==="pocket"&&nav.line.length>1){const q=nav.line[Math.min(1,nav.line.length-1)];const br=(Math.atan2((q[1]-sp[1])*Math.cos(sp[0]*Math.PI/180),q[0]-sp[0])*180/Math.PI+360)%360;eng.align(br);}}
+ if(nav){$("hNavBtns").style.display="flex";$("hSnap").classList.remove("on");
+  const tgt=nav.wps[nav.next]?[nav.wps[nav.next].lat,nav.wps[nav.next].lng]:nav.line[Math.min(1,nav.line.length-1)];
+  const br=(Math.atan2((tgt[1]-sp[1])*Math.cos(sp[0]*Math.PI/180),tgt[0]-sp[0])*180/Math.PI+360)%360;
+  if(pc.mode==="pocket")eng.align(br);else alignWhenReady(br);}
  $("pdrHud").classList.add("on");
  drawPdr();
  clearInterval(hudTimer);hudTimer=setInterval(()=>{updateHud();},400);
  updateHud();
- toast(nav?"Запис пішов за маршрутом «"+nav.label+"». Ідіть, телефон тримайте стабільно.":pc.mode==="pocket"?"Запис пішов. Спершу задайте курс: наведіть перехрестя вперед по ходу й натисніть 🧭.":"Запис пішов. Йдіть, телефон тримайте перед собою екраном до себе.",7000);
- if(pc.mode==="pocket"&&!nav)setTimeout(()=>arm("align"),300);
+ toast(nav?"Запис пішов за маршрутом «"+nav.label+"». Станьте обличчям уздовж маршруту й ідіть, телефон тримайте перед собою.":"Спершу задайте курс: наведіть перехрестя на орієнтир попереду по ходу руху й натисніть 🧭. Тоді йдіть.",9000);
+ if(!nav)setTimeout(()=>arm("align"),300);
 }
 function bearingTo(a,b){
  const dN=(b[0]-a[0])*111320,dE=(b[1]-a[1])*111320*Math.cos(a[0]*Math.PI/180);
