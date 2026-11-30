@@ -1139,6 +1139,8 @@ function renderCmp(){
 }
 function cmpOri(e){
  if(!cmp||e.alpha==null)return;
+ const isAbs=e.type==="deviceorientationabsolute"||e.absolute===true;
+ if(isAbs){if(!cmp.sawAbs){cmp.sawAbs=true;cmp.last=null;}}else if(cmp.sawAbs)return; // два потоки (відносний і абсолютний) не мішаємо
  const R=PDR.rotM(e.alpha,e.beta,e.gamma),flat=Math.abs(R[2][2])>.75,ex=flat?R[0][1]:-R[0][2],ey=flat?R[1][1]:-R[1][2];
  if(Math.hypot(ex,ey)<.15)return;
  const h=Math.atan2(ex,ey)*180/Math.PI;
@@ -1168,8 +1170,8 @@ function cmpFinish(){
  if(c.s.length<20||Math.abs(c.C)<270){el.textContent="Замало повороту ("+Math.round(Math.abs(c.C))+"°). Повторіть: поверніться повільно на 360°.";return;}
  const last=c.s[c.s.length-1];
  let scale=1;if(Math.abs(last[1])>0.01&&Math.abs(last[0]/last[1])>45&&Math.abs(last[0]/last[1])<70)scale=57.2958; // гіроскоп у рад/с
- let sum=0;c.s.forEach(x=>{const d=x[0]-x[1]*scale;sum+=d*d;});
- const rms=Math.sqrt(sum/c.s.length);
+ const rmsOf=k=>{let q=0;c.s.forEach(x=>{const d=x[0]-k*x[1]*scale;q+=d*d;});return Math.sqrt(q/c.s.length);};
+ const rms=Math.min(rmsOf(1),rmsOf(-1)); // знак обертання не важливий: важить лише узгодженість компаса й гіроскопа
  pc.cmp={rms,ts:Date.now()};savePc();renderCmp();
 }
 $("pCmpBtn").onclick=()=>{
