@@ -77,6 +77,16 @@ input[type=number]{width:100%;padding:11px;background:#1e0a0c;color:#fff;border:
 #rtHud .btns small{font-size:10px;font-weight:700}
 .rtNum{width:26px;height:26px;margin:-13px 0 0 -13px;border-radius:50%;background:#4cc9f0;color:#06222b;border:2px solid #fff;font:800 13px/22px Arial,sans-serif;text-align:center;box-shadow:0 1px 5px #000b}
 .pdrArrow{width:26px;height:26px;margin:-13px 0 0 -13px;font-size:26px;line-height:26px;text-align:center;color:#ff9f1c;text-shadow:0 0 4px #000,0 0 2px #000}
+.step h3{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.num{display:inline-flex;width:26px;height:26px;border-radius:50%;background:#ffd166;color:#2a1620;align-items:center;justify-content:center;font-weight:700;font-size:15px}
+.bdg{margin-left:auto;font-size:12px;font-weight:600;padding:3px 9px;border-radius:12px;background:#4a3445;color:#e8d5e0}
+.bdg.ok{background:#1f6b45;color:#d8ffe9}.bdg.warn{background:#7a5a10;color:#fff0c2}.bdg.bad{background:#7a2020;color:#ffd9d9}
+.how{background:rgba(255,255,255,.05);border-radius:10px;padding:8px 10px;margin:8px 0;font-size:14px;line-height:1.45}
+.how ol{margin:4px 0 6px;padding-left:20px}.how li{margin:3px 0}
+.cbar{height:12px;border-radius:6px;background:#3a2634;margin-top:8px;overflow:hidden}
+#cmpBar{height:100%;width:0;background:#ffd166;transition:width .2s}
+.calinfo{margin-top:6px;font-size:14px}
+details.adv summary{cursor:pointer;font-size:14px;padding:6px 0;color:#e8d5e0}
 </style>
 </head>
 <body>
@@ -115,12 +125,71 @@ input[type=number]{width:100%;padding:11px;background:#1e0a0c;color:#fff;border:
   <div class="sheet" id="pPdr">
    <div class="head"><h2>👣 Трек без GPS та інтернету</h2><button data-close="pPdr">✕</button></div>
    <div class="sec">
-    <div class="small">Застосунок рахує кроки й напрямок за датчиками телефона та малює ваш шлях на збереженій карті. Це наближений розрахунок: похибка накопичується (орієнтовно 2–10 % від пройденого). Екран має лишатися ввімкненим.</div>
+    <div class="small" style="font-size:15px;line-height:1.4">Трек без GPS і інтернету: телефон рахує кроки й дивиться компасом.<br><b>Зробіть кроки 1 → 2 → 3.</b></div>
+    <button id="bLiveCmp" class="primary" style="width:100%;margin-top:8px;font-size:16px;padding:12px">🧭 Показати компас</button>
    </div>
-   <div class="sec">
-    <h3>Налаштування</h3>
+
+   <div class="sec step">
+    <h3><span class="num">1</span> Ваш крок <span class="bdg" id="bdgStep"></span></h3>
+    <div class="small">Довжина вашого кроку. Можна не чіпати: береться зі зросту.</div>
     <label class="small" for="pHeight">Ваш зріст, см</label>
     <input type="number" id="pHeight" inputmode="numeric" min="120" max="230">
+    <details class="how"><summary><b>ℹ Як це зробити?</b></summary>
+     <ol><li>Знайдіть рівну ділянку відомої довжини (наприклад, 100 м) або відміряйте за картою.</li>
+     <li>Стійте на початку, телефон тримайте перед собою, як при читанні.</li>
+     <li>Натисніть <b>«▶ Почати»</b> й ідіть звичайним кроком <b>рівно цю відстань</b>.</li>
+     <li>Дійшли: натисніть <b>«⏹ Завершити»</b>. Довжину кроку буде збережено.</li></ol></details>
+    <label class="small" for="pCalDist" style="display:block;margin-top:6px">Скільки метрів пройдете</label>
+    <div class="row"><input type="number" id="pCalDist" inputmode="numeric" value="100"><button id="pCalBtn">▶ Почати</button></div>
+    <div id="pCalInfo" class="small calinfo"></div>
+    <details class="adv"><summary>Змінити довжину кроку вручну</summary>
+     <div class="row">
+      <div><label class="small" for="pLenWalk">Ходьба, см</label><input type="number" id="pLenWalk" inputmode="numeric"></div>
+      <div><label class="small" for="pLenRun">Біг, см</label><input type="number" id="pLenRun" inputmode="numeric"></div>
+      <div><label class="small" for="pLenUp">Вгору, см</label><input type="number" id="pLenUp" inputmode="numeric"></div>
+     </div>
+     <button id="pLenReset" style="width:100%;margin-top:8px">Скинути на розрахунок із зросту</button>
+     <div class="small" style="margin-top:6px">Біг програма визначає сама. «Вгору» вмикається кнопкою ⛰ під час запису.</div>
+    </details>
+   </div>
+
+   <div class="sec step">
+    <h3><span class="num">2</span> Компас <span class="bdg" id="bdgCmp"></span></h3>
+    <div class="small">Перед походом, надворі, подалі від металу: 1 хвилина.</div>
+    <details class="how"><summary><b>ℹ Як це зробити?</b></summary><b>А. Налаштувати («вісімка»)</b>
+     <ol><li>Візьміть телефон у руку.</li>
+     <li>Рухайте ним у повітрі так, ніби малюєте <b>лежачу вісімку ∞</b>, повертаючи кисть. Приблизно 8–10 разів, 10 секунд.</li></ol>
+     <svg viewBox="0 0 200 90" width="100%" height="70" aria-hidden="true"><path d="M100,45 C100,10 150,10 170,45 C150,80 100,80 100,45 C100,10 50,10 30,45 C50,80 100,80 100,45 Z" fill="none" stroke="#83677b" stroke-width="3"/><circle r="6" fill="#ffd166"><animateMotion dur="3s" repeatCount="indefinite" path="M100,45 C100,10 150,10 170,45 C150,80 100,80 100,45 C100,10 50,10 30,45 C50,80 100,80 100,45 Z"/></circle></svg>
+     <b>Б. Перевірити</b>
+     <ol><li>Тримайте телефон перед собою <b>екраном до себе</b>, як при читанні.</li>
+     <li>Натисніть <b>«🧭 Перевірити компас»</b>.</li>
+     <li>Не крутіть телефон у руці. Повертайтесь <b>всім тілом, ногами</b>, на місці, <b>за годинниковою стрілкою</b>, поволі: один повний оберт за 15–20 секунд.</li>
+     <li>Дивіться на смужку нижче: вона дійде до 100 % (360°), і тест закінчиться сам.</li></ol></details>
+    <button id="pCmpBtn" style="width:100%">🧭 Перевірити компас</button>
+    <div class="cbar"><div id="cmpBar"></div></div>
+    <div id="pCmpInfo" class="small" style="margin-top:6px"></div>
+   </div>
+
+   <div class="sec step">
+    <h3><span class="num">3</span> Запис треку <span class="bdg" id="bdgRec"></span></h3>
+    <details class="how" open><summary><b>ℹ Що робити</b></summary><ol>
+     <li>Закрийте це вікно. Наведіть <b>перехрестя в центрі карти</b> на місце, де ви зараз стоїте.</li>
+     <li>Натисніть <b>«▶ Старт»</b>.</li>
+     <li>Наведіть перехрестя на орієнтир <b>попереду по ходу руху</b> (дерево, будинок, стовп) і натисніть <b>🧭 двічі</b>. Так програма дізнається, куди ви дивитесь.</li>
+     <li>Ідіть. Телефон тримайте перед собою, екран не вимикайте. Угорі буде видно «<b>● ЗАПИС ТРЕКУ</b>».</li>
+     <li>Дійшли: натисніть <b>⏹ Стоп</b> і збережіть трек.</li></ol></details>
+    <label class="small" for="pRoute" style="display:block;margin-top:10px">Йти за маршрутом (необов’язково)</label>
+    <select id="pRoute"><option value="">Без маршруту</option></select>
+    <label class="small" for="pStartAt" style="display:block;margin-top:8px">Де ви зараз</label>
+    <select id="pStartAt">
+     <option value="cross">Там, де перехрестя на карті</option>
+     <option value="first">На початку маршруту (точка 1)</option>
+    </select>
+    <div class="small">З маршрутом програма покаже, скільки до наступної точки й куди повернути.</div>
+    <button id="pStart" class="primary" style="width:100%;margin-top:8px;font-size:17px;padding:14px">▶ Старт запису треку</button>
+   </div>
+
+   <details class="sec adv"><summary>⚙ Додаткові налаштування</summary>
     <label class="small" for="pMode" style="display:block;margin-top:8px">Де тримаєте телефон</label>
     <select id="pMode">
      <option value="hand">У руці перед собою, екраном до себе (точніше)</option>
@@ -128,47 +197,11 @@ input[type=number]{width:100%;padding:11px;background:#1e0a0c;color:#fff;border:
     </select>
     <label class="small" for="pDecl" style="display:block;margin-top:8px">Магнітне схилення, °</label>
     <input type="number" id="pDecl" inputmode="decimal" step="0.5">
-    <div class="small">Для Запоріжжя близько +7°. Компас телефона показує на магнітний північ, схилення це виправляє.</div>
-    <label class="small" for="pAuthor" style="display:block;margin-top:8px">Ваше ім’я у файлах треків (необов’язково)</label>
+    <div class="small">Для Запоріжжя близько +7°. Не змінюйте без потреби.</div>
+    <label class="small" for="pAuthor" style="display:block;margin-top:8px">Ваше ім’я у файлах треків</label>
     <input type="text" id="pAuthor" placeholder="Наприклад: Оля" autocomplete="off">
-    <div class="small">Додається до збережених треків, щоб база й інші туристи бачили, від кого трек.</div>
-   </div>
-   <div class="sec">
-    <h3>Довжина кроку, см</h3>
-    <div class="row">
-     <div><label class="small" for="pLenWalk">Ходьба</label><input type="number" id="pLenWalk" inputmode="numeric"></div>
-     <div><label class="small" for="pLenRun">Біг</label><input type="number" id="pLenRun" inputmode="numeric"></div>
-     <div><label class="small" for="pLenUp">Вгору</label><input type="number" id="pLenUp" inputmode="numeric"></div>
-    </div>
-    <button id="pLenReset" style="width:100%;margin-top:8px">Скинути на розрахунок із зросту</button>
-    <div class="small" style="margin-top:6px">Біг визначається сам за темпом і силою кроків. «Вгору» вмикається кнопкою ⛰ під час руху.</div>
-    <label class="small" for="pCalDist" style="display:block;margin-top:10px">Калібрування: пройдіть відому відстань (м) звичайним кроком</label>
-    <div class="row"><input type="number" id="pCalDist" inputmode="numeric" value="100"><button id="pCalBtn">▶ Почати</button></div>
-    <div id="pCalInfo" class="small"></div>
-   </div>
-   <div class="sec">
-    <h3>🧭 Компас: калібрування й перевірка</h3>
-    <div class="small">Крок 1. Відійдіть від металу, техніки й проводів. Тримайте телефон перед собою й 8–10 разів намалюйте ним у повітрі «вісімку», повертаючи кисть (як на малюнку). Так Android сам калібрує компас.
-Крок 2. Натисніть «Перевірити» й повільно, за 10–20 с, повернітеся на місці на 360° з телефоном перед собою.</div>
-    <svg viewBox="0 0 200 90" width="100%" height="84" aria-hidden="true"><path d="M100,45 C100,10 150,10 170,45 C150,80 100,80 100,45 C100,10 50,10 30,45 C50,80 100,80 100,45 Z" fill="none" stroke="#83677b" stroke-width="3"/><circle r="6" fill="#ffd166"><animateMotion dur="3s" repeatCount="indefinite" path="M100,45 C100,10 150,10 170,45 C150,80 100,80 100,45 C100,10 50,10 30,45 C50,80 100,80 100,45 Z"/></circle></svg>
-    <button id="pCmpBtn" style="width:100%">🧭 Перевірити компас</button>
-    <div id="pCmpInfo" class="small" style="margin-top:6px"></div>
-   </div>
-   <div class="sec">
-    <h3>Запис треку</h3>
-    <div class="small">1. Закрийте це вікно й наведіть перехрестя (центр карти) на місце, де ви зараз стоїте.
-2. Натисніть «Старт» і йдіть, телефон тримайте стабільно.
-3. Під час руху внизу з’являться кнопки керування.</div>
-    <label class="small" for="pRoute" style="display:block;margin-top:10px">Рухатись за маршрутом (необов’язково)</label>
-    <select id="pRoute"><option value="">Без маршруту</option></select>
-    <label class="small" for="pStartAt" style="display:block;margin-top:8px">Де ви зараз</label>
-    <select id="pStartAt">
-     <option value="cross">Там, де перехрестя на карті</option>
-     <option value="first">На початку маршруту (точка 1)</option>
-    </select>
-    <div class="small">З маршрутом на екрані з’явиться: скільки до наступної точки, куди повернути, наскільки ви збилися з лінії.</div>
-    <button id="pStart" class="primary" style="width:100%;margin-top:8px">▶ Старт</button>
-   </div>
+    <div class="small">Додається до збережених треків, щоб база й інші бачили, від кого трек.</div>
+   </details>
    <div class="sec" id="pDraftBox" style="display:none">
     <h3>Незавершений трек</h3>
     <div id="pDraftInfo" class="small"></div>
@@ -176,6 +209,26 @@ input[type=number]{width:100%;padding:11px;background:#1e0a0c;color:#fff;border:
    </div>
   </div>
 
+
+  <div id="cmpView" style="display:none;position:fixed;inset:0;z-index:5000;background:#1c0f17;color:#fff;flex-direction:column;align-items:center;justify-content:center;padding:16px;text-align:center">
+   <div style="font-size:15px;opacity:.85;margin-bottom:6px">Куди дивиться телефон</div>
+   <div id="lcDeg" style="font-size:72px;font-weight:700;line-height:1">—°</div>
+   <div id="lcName" style="font-size:26px;margin:4px 0 10px;color:#ffd166">—</div>
+   <svg id="lcSvg" viewBox="-110 -110 220 220" width="240" height="240">
+    <g id="lcRose">
+     <circle r="100" fill="#2a1620" stroke="#83677b" stroke-width="3"/>
+     <g stroke="#83677b" stroke-width="2"><line y1="-100" y2="-90"/><line y1="100" y2="90"/><line x1="-100" x2="-90"/><line x1="100" x2="90"/></g>
+     <text y="-72" text-anchor="middle" font-size="26" font-weight="700" fill="#ff5d5d">N</text>
+     <text y="88" text-anchor="middle" font-size="22" fill="#e8d5e0">S</text>
+     <text x="-78" y="8" text-anchor="middle" font-size="22" fill="#e8d5e0">W</text>
+     <text x="78" y="8" text-anchor="middle" font-size="22" fill="#e8d5e0">E</text>
+    </g>
+    <polygon points="0,-60 12,-30 -12,-30" fill="#ffd166"/>
+   </svg>
+   <div class="small" style="font-size:14px;margin-top:10px;max-width:320px;line-height:1.4">Жовта стрілка вгору: це ваш напрямок. Червоне <b>N</b>: північ. Повернулися обличчям на північ: <b>0°</b>, схід: <b>90°</b>, південь: <b>180°</b>, захід: <b>270°</b>.</div>
+   <div id="lcNote" class="small" style="font-size:14px;margin-top:8px;color:#ffd166"></div>
+   <button id="lcClose" class="primary" style="margin-top:14px;padding:12px 40px;font-size:17px">Закрити</button>
+  </div>
   <div id="readout">Центр: …</div>
 
   <div class="sheet" id="pLayers">
@@ -923,6 +976,7 @@ let eng=null,pdrOn=false,pdrPaused=false,pdrPts=[],pdrLine=null,pdrMark=null,pdr
 let calibOn=false,sensorCount=0,gotMotion=false,gotOri=false,absSensor=null,wake=null,hudTimer=null,relWarned=false;
 
 function fillPdrUi(){
+ try{renderBadges();}catch(e){}
  $("pHeight").value=pc.h;$("pMode").value=pc.mode;$("pDecl").value=pc.decl;
  $("pLenWalk").value=lenCm("walk");$("pLenRun").value=lenCm("run");$("pLenUp").value=lenCm("up");
 }
@@ -1003,14 +1057,13 @@ function clearPdrDraw(){
 function updateHud(){
  if(!eng||!pdrOn)return;
  const s=eng.state(),p=pdrPts[pdrPts.length-1];
- let t="👣 "+s.steps+" · "+Math.round(s.dist)+" м · "+(s.heading==null?"курс —":"курс "+Math.round(s.heading)+"°")+(s.raw!=null?" (компас "+Math.round(s.raw)+"°, поправка "+Math.round(s.offset)+"°)":"")+"\n"+MODE_UA[s.mode]+" · "+Math.round((s.cad||0)*60)+" кр/хв · крок "+Math.round(s.len*100)+" см\n"+mgrsPretty(mgrsAt(p[0],p[1]));
+ const banner=pdrPaused?"⏸ ПАУЗА (крок не рахується)":s.needAlign?"⚠ ЗАДАЙТЕ КУРС: наведіть перехрестя на орієнтир попереду й натисніть 🧭":"● ЗАПИС ТРЕКУ ІДЕ";
+ let t=banner+"\n👣 "+s.steps+" · "+Math.round(s.dist)+" м · "+(s.heading==null?"курс —":"курс "+Math.round(s.heading)+"°")+(s.raw!=null?" (компас "+Math.round(s.raw)+"°, поправка "+Math.round(s.offset)+"°)":"")+"\n"+MODE_UA[s.mode]+" · "+Math.round((s.cad||0)*60)+" кр/хв · крок "+Math.round(s.len*100)+" см\n"+mgrsPretty(mgrsAt(p[0],p[1]));
  if(nav){const ni=navUpdate(p,s.heading,s.len);t+="\n"+navText(ni,s.heading);
   if(ni&&!ni.end){const ll=L.latLng(ni.wp.lat,ni.wp.lng);if(!navRing)navRing=L.circleMarker(ll,{radius:16,color:"#ff9f1c",weight:3,fillOpacity:.1,interactive:false}).addTo(map);else navRing.setLatLng(ll);}
   else if(navRing){map.removeLayer(navRing);navRing=null;}}
  if(!cmpFresh()&&pc.mode==="hand")t+="\n⚠ Компас не перевірено (див. «Кроки»)";
  if(pdrArmed==="line")t+="\n📌 Наведіть перехрестя на ваше місце на маршруті й натисніть 📌";
- if(pdrPaused)t+="\n⏸ ПАУЗА";
- if(s.needAlign)t+="\n⚠ Задайте курс: кнопка 🧭";
  if(!s.hasOri&&gotMotion)t+="\n⚠ Датчик напрямку не відповідає";
  if(pdrArmed==="fix")t+="\n📍 Наведіть перехрестя на ваше місце й натисніть 📍";
  if(pdrArmed==="align")t+="\n🧭 Наведіть перехрестя вперед по ходу руху й натисніть 🧭";
@@ -1129,13 +1182,30 @@ $("hAtPt").onclick=async()=>{
 
 /* ---------- Перевірка компаса: порівняння з гіроскопом ---------- */
 let cmp=null;
+let cmpDiag='';
 const cmpFresh=()=>!!(pc.cmp&&pc.cmp.rms<=20&&Date.now()-pc.cmp.ts<86400000);
 function cmpVerdict(r){return r<10?"добре ✔":r<20?"задовільно ⚠":"погано ✖";}
+function renderBadges(){
+ const set=(id,t,c)=>{const e=$(id);if(e){e.textContent=t;e.className="bdg "+(c||"");}};
+ const wl=lenCm("walk");
+ set("bdgStep",pc.len&&pc.len.walk?"✔ відкалібровано · "+wl+" см":"з зросту · "+wl+" см",pc.len&&pc.len.walk?"ok":"warn");
+ if(!pc.cmp)set("bdgCmp","не перевірено","warn");
+ else if(pc.cmp.rms<10)set("bdgCmp","✔ добре","ok");
+ else if(pc.cmp.rms<20)set("bdgCmp","⚠ так собі","warn");
+ else set("bdgCmp","✖ збитий","bad");
+ set("bdgRec",pdrOn?"● іде запис":"",pdrOn?"ok":"");
+}
 function renderCmp(){
+ renderBadges();
  const el=$("pCmpInfo");if(!el||cmp)return;
- if(!pc.cmp){el.textContent="Компас ще не перевірявся. Зробіть калібрування й тест перед походом.";return;}
- const d=new Date(pc.cmp.ts),p2=n=>String(n).padStart(2,"0");
- el.textContent="Остання перевірка "+p2(d.getDate())+"."+p2(d.getMonth()+1)+" "+p2(d.getHours())+":"+p2(d.getMinutes())+": похибка ≈ "+Math.round(pc.cmp.rms)+"° — "+cmpVerdict(pc.cmp.rms)+(pc.cmp.rms>=10?"\nЯкщо багато металу поруч, відійдіть. Повторіть «вісімку» й тест.":"");
+ if(!pc.cmp){el.textContent="Компас ще не перевіряли. Зробіть «вісімку» (А), потім перевірку (Б).";return;}
+ const d=new Date(pc.cmp.ts),p2=n=>String(n).padStart(2,"0"),r=pc.cmp.rms;
+ const when=p2(d.getDate())+"."+p2(d.getMonth()+1)+" о "+p2(d.getHours())+":"+p2(d.getMinutes());
+ let v;
+ if(r<10)v="✔ Компас у порядку. Можна йти.";
+ else if(r<20)v="⚠ Компас так собі. Можна йти, але частіше натискайте 🧭 на орієнтирах.";
+ else v="✖ Компас збитий. Зробіть «вісімку» ще раз (подалі від металу й техніки) і повторіть перевірку. Якщо не вийде, пишіть трек і часто натискайте 🧭 на орієнтирах: курс буде задавати ваше око.";
+ el.textContent=v+"\nПеревірка "+when+": розбіжність "+Math.round(r)+"°"+(pc.cmp.diag?" ("+pc.cmp.diag+")":"");
 }
 function cmpOri(e){
  if(!cmp||e.alpha==null)return;
@@ -1155,7 +1225,9 @@ function cmpMotion(e){
  const dt=Math.min(.2,Math.max(0,t-cmp.tl));cmp.tl=t;
  const R=cmp.R;cmp.G+=(R[2][0]*rr.beta+R[2][1]*rr.gamma+R[2][2]*rr.alpha)*dt;cmp.gyro=true;
  cmp.s.push([cmp.C,-cmp.G]);
- $("pCmpInfo").textContent="Повернуто: "+Math.round(Math.abs(cmp.C))+"° з 360°. Повертайтесь повільно й рівно.";
+ const pct=Math.min(100,Math.round(Math.abs(cmp.C)/3.6));
+ $("cmpBar").style.width=pct+"%";
+ $("pCmpInfo").textContent="Повернуто "+Math.round(Math.abs(cmp.C))+"° з 360° ("+pct+" %). Повертайтесь ногами, на місці, поволі, за годинниковою стрілкою.";
  if(Math.abs(cmp.C)>=360&&t-cmp.t0>5)cmpFinish();
 }
 function cmpStop(){
@@ -1168,11 +1240,12 @@ function cmpFinish(){
  const el=$("pCmpInfo");
  if(!c.gyro){el.textContent="Гіроскоп недоступний, перевірка неможлива. Звіряйте курс кнопкою 🧭 на орієнтирі.";return;}
  if(c.s.length<20||Math.abs(c.C)<270){el.textContent="Замало повороту ("+Math.round(Math.abs(c.C))+"°). Повторіть: поверніться повільно на 360°.";return;}
- const last=c.s[c.s.length-1];
- let scale=1;if(Math.abs(last[1])>0.01&&Math.abs(last[0]/last[1])>45&&Math.abs(last[0]/last[1])<70)scale=57.2958; // гіроскоп у рад/с
- const rmsOf=k=>{let q=0;c.s.forEach(x=>{const d=x[0]-k*x[1]*scale;q+=d*d;});return Math.sqrt(q/c.s.length);};
- const rms=Math.min(rmsOf(1),rmsOf(-1)); // знак обертання не важливий: важить лише узгодженість компаса й гіроскопа
- pc.cmp={rms,ts:Date.now()};savePc();renderCmp();
+ let best=1e9,bk=1,bs=1;
+ [1,57.2958].forEach(sc=>[1,-1].forEach(k=>{let q=0;c.s.forEach(x=>{const d=x[0]-k*x[1]*sc;q+=d*d;});const r=Math.sqrt(q/c.s.length);if(r<best){best=r;bk=k;bs=sc;}}));
+ const rms=best;
+ const gTot=Math.round(Math.abs(c.s[c.s.length-1][1])*bs);
+ cmpDiag="компас "+Math.round(Math.abs(c.C))+"°, гіро "+gTot+"° (×"+(bs>1?"рад":"град")+")";
+ pc.cmp={rms,ts:Date.now(),diag:cmpDiag};savePc();renderCmp();
 }
 $("pCmpBtn").onclick=()=>{
  if(cmp){cmpFinish();return;}
@@ -1180,7 +1253,8 @@ $("pCmpBtn").onclick=()=>{
  cmp={C:0,G:0,last:null,R:null,tl:null,t0:null,s:[],gyro:false};
  window.addEventListener("deviceorientationabsolute",cmpOri);window.addEventListener("deviceorientation",cmpOri);window.addEventListener("devicemotion",cmpMotion);
  $("pCmpBtn").textContent="⏹ Завершити тест";
- $("pCmpInfo").textContent="Тримайте телефон перед собою й повільно поверніться на місці на 360°.";
+ $("cmpBar").style.width="0%";
+ $("pCmpInfo").textContent="Телефон перед собою екраном до себе. Повертайтесь ногами, на місці, за годинниковою стрілкою, поволі.";
  cmp.to=setTimeout(()=>{if(cmp){if(Math.abs(cmp.C)<270){const c=cmp;cmpStop();cmp=null;$("pCmpInfo").textContent="Час вийшов: замало повороту ("+Math.round(Math.abs(c.C))+"°). Спробуйте ще раз.";}else cmpFinish();}},45000);
 };
 
@@ -1293,6 +1367,50 @@ async function pdrStop(){
 $("hStop").onclick=pdrStop;
 
 /* калібрування довжини кроку */
+
+/* ---------- Живий компас ---------- */
+let lcOn=false,lcX=0,lcY=0,lcHave=false,lcAbs=false,lcRel=false,lcT=null;
+const lcNames=["Північ","Північ-схід","Схід","Південний схід","Південь","Південний захід","Захід","Північний захід"];
+function lcEv(e){
+ if(!lcOn||e.alpha==null)return;
+ const isAbs=e.type==="deviceorientationabsolute"||e.absolute===true;
+ if(isAbs)lcAbs=true;else if(lcAbs)return;else lcRel=true;
+ const R=PDR.rotM(e.alpha,e.beta,e.gamma),flat=Math.abs(R[2][2])>.75,ex=flat?R[0][1]:-R[0][2],ey=flat?R[1][1]:-R[1][2],m=Math.hypot(ex,ey);
+ if(m<.15)return;
+ const x=ex/m,y=ey/m;
+ if(!lcHave){lcX=x;lcY=y;lcHave=true;}else{lcX+=(x-lcX)*.25;lcY+=(y-lcY)*.25;}
+}
+function lcDraw(){
+ if(!lcOn)return;
+ if(lcHave){
+  let h=Math.atan2(lcX,lcY)*180/Math.PI+(pc.decl||0);h=((h%360)+360)%360;
+  $("lcDeg").textContent=Math.round(h)+"°";
+  $("lcName").textContent=lcNames[Math.round(h/45)%8];
+  $("lcRose").setAttribute("transform","rotate("+(-h)+")");
+  $("lcNote").textContent=lcAbs?(pc.cmp?(pc.cmp.rms<10?"Компас перевірено: добре ✔":pc.cmp.rms<20?"Компас так собі ⚠":"Компас збитий ✖: зробіть «вісімку»"):"Компас ще не перевіряли (крок 2)"):"⚠ Це не справжній компас (немає магнітного датчика): північ невідома. Покажу лише поворот.";
+ }else{
+  $("lcDeg").textContent="—°";$("lcName").textContent="чекаю датчик…";
+  $("lcNote").textContent=(Date.now()-lcT>3000)?"Датчик напрямку не відповідає. Перевірте дозвіл на датчики руху.":"";
+ }
+ requestAnimationFrame(lcDraw);
+}
+async function lcStart(){
+ if(pdrOn||calibOn||cmp){toast("Спершу завершіть запис або перевірку.");return;}
+ try{if(typeof DeviceOrientationEvent!=="undefined"&&DeviceOrientationEvent.requestPermission)await DeviceOrientationEvent.requestPermission();}catch(e){}
+ lcOn=true;lcHave=false;lcAbs=false;lcRel=false;lcT=Date.now();
+ window.addEventListener("deviceorientationabsolute",lcEv);window.addEventListener("deviceorientation",lcEv);
+ try{if(navigator.wakeLock)lcWake=await Promise.race([navigator.wakeLock.request("screen"),new Promise(r=>setTimeout(()=>r(null),800))]);}catch(e){}
+ $("cmpView").style.display="flex";lcDraw();
+}
+let lcWake=null;
+function lcStop(){
+ lcOn=false;$("cmpView").style.display="none";
+ window.removeEventListener("deviceorientationabsolute",lcEv);window.removeEventListener("deviceorientation",lcEv);
+ try{lcWake&&lcWake.release();}catch(e){}lcWake=null;
+}
+$("bLiveCmp").onclick=()=>{closeSheets();lcStart();};
+$("lcClose").onclick=()=>{lcStop();openSheet("pPdr");};
+let calTimer=null;
 $("pCalBtn").onclick=async()=>{
  if(pdrOn){toast("Спершу завершіть запис треку.");return;}
  const dist=+$("pCalDist").value;
@@ -1302,9 +1420,10 @@ $("pCalBtn").onclick=async()=>{
   if(!(await sensorsOn())){eng=null;return;}
   eng.startCalib();calibOn=true;
   $("pCalBtn").textContent="⏹ Завершити";
-  $("pCalInfo").textContent="Йдіть рівно "+dist+" м своїм звичайним кроком, потім натисніть «Завершити». Для бігу чи підйому пробіжіть/пройдіть так само.";
+  clearInterval(calTimer);calTimer=setInterval(()=>{if(!eng||!calibOn){clearInterval(calTimer);return;}$("pCalInfo").textContent="▶ ІДЕ КАЛІБРУВАННЯ. Йдіть рівно "+dist+" м звичайним кроком. Пораховано кроків: "+eng.state().total+". Дійшли — натисніть «⏹ Завершити».";},400);
+  $("pCalInfo").textContent="▶ ІДЕ КАЛІБРУВАННЯ. Йдіть рівно "+dist+" м звичайним кроком. Дійшли — натисніть «⏹ Завершити».";
  }else{
-  const r=eng.endCalib();calibOn=false;sensorsOff();eng=null;
+  clearInterval(calTimer);const r=eng.endCalib();calibOn=false;sensorsOff();eng=null;
   $("pCalBtn").textContent="▶ Почати";
   if(r.steps<10){$("pCalInfo").textContent="Зафіксовано замало кроків ("+r.steps+"). Спробуйте ще раз.";return;}
   const cm=Math.round(dist/r.steps*100);
@@ -1323,6 +1442,7 @@ function renderDraft(){
 }
 $("pDraftSave").onclick=async()=>{const d=LS.get("pdrDraft",null);if(d){await saveTrack(d.pts,d.steps,d.dist,false);LS.set("pdrDraft",null);renderDraft();}};
 $("pDraftDel").onclick=async()=>{if(await confirmDlg("Видалити незавершений трек?","Його не можна буде відновити.")){LS.set("pdrDraft",null);renderDraft();}};
+setInterval(()=>{try{renderBadges();}catch(e){}},1000);
 $("bPdr").onclick=()=>{fillPdrUi();fillRouteSelect();renderDraft();renderCmp();openSheet("pPdr");};
 $("pAuthor").value=LS.get("author","")||"";
 $("pAuthor").onchange=()=>LS.set("author",$("pAuthor").value.trim());
