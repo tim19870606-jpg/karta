@@ -97,6 +97,17 @@ details.adv summary{cursor:pointer;font-size:14px;padding:6px 0;color:#e8d5e0}
 #lockHint{font-size:14px;line-height:1.4;max-width:280px}
 #lockBar{position:absolute;left:20px;right:20px;bottom:30px;height:6px;background:#161616;border-radius:3px;overflow:hidden}
 #lockFill{height:100%;width:0;background:#555}
+#bGo{flex:4!important;flex-direction:row!important;justify-content:center;gap:10px!important;font-size:22px!important;padding:14px 8px!important;background:#1f6b45;border-color:#2c9a64;color:#fff}
+#bGo b{font-size:18px}
+#bMenu{flex:1!important}
+.mitem{display:flex;align-items:center;gap:12px;width:100%;text-align:left;padding:12px;margin-top:8px}
+.mitem span{font-size:26px;width:34px;text-align:center}
+.mitem b{display:block;font-size:16px}.mitem small{display:block;font-size:12px;color:var(--muted);font-weight:400;margin-top:2px}
+.goitem b{font-size:17px}
+body.rec #bar{display:none}
+#goHere{position:absolute;z-index:1400;left:16px;right:16px;bottom:16px;padding:16px;font-size:20px;font-weight:700;background:#1f6b45;border:2px solid #2c9a64;border-radius:12px;color:#fff;box-shadow:0 4px 16px #000a}
+.chip{display:inline-block;padding:2px 9px;border-radius:12px;background:#4a3445;margin:2px 4px 2px 0;font-size:12px}
+.chip.ok{background:#1f6b45}.chip.warn{background:#7a5a10}
 </style>
 </head>
 <body>
@@ -132,6 +143,35 @@ details.adv summary{cursor:pointer;font-size:14px;padding:6px 0;color:#e8d5e0}
     <button id="hSnap"><span>🧲</span><small>До лінії</small></button>
     <button id="hLine"><span>📌</span><small>На лінії</small></button>
     <button id="hAtPt"><span>🔢</span><small>До точки №</small></button>
+   </div>
+  </div>
+
+  <div class="sheet" id="pMenu">
+   <div class="head"><h2>⚙ Меню</h2><button data-close="pMenu">✕</button></div>
+   <button class="mitem" id="bKml"><span>📂</span><div><b>Файли KML</b><small>Додати сітки, маршрути й треки</small></div></button>
+   <button class="mitem" id="bRoute"><span>✏</span><div><b>Намалювати маршрут</b><small>Поставити точки 1, 2, 3… на карті</small></div></button>
+   <button class="mitem" id="bPdr"><span>👣</span><div><b>Кроки й калібрування</b><small>Зріст, довжина кроку, перевірка компаса</small></div></button>
+   <button class="mitem" id="mCompass"><span>🧭</span><div><b>Компас</b><small>Куди дивиться телефон</small></div></button>
+   <button class="mitem" id="bLayers"><span>☰</span><div><b>Шари й пошук</b><small>Сітки, треки, пошук за номером</small></div></button>
+   <button class="mitem" id="bOff"><span>⬇</span><div><b>Офлайн-карта</b><small>Зберегти карту для роботи без інтернету</small></div></button>
+   <button class="mitem" id="bGps"><span>⌖</span><div><b>Де я (GPS)</b><small>Показати місце за GPS, якщо він є</small></div></button>
+  </div>
+
+  <div class="sheet" id="pGo">
+   <div class="head"><h2>▶ Піти по маршруту</h2><button data-close="pGo">✕</button></div>
+   <div id="goList"></div>
+   <div id="goEmpty" style="display:none">
+    <div class="small" style="font-size:15px;line-height:1.45">Маршрутів поки немає. Додайте файл із маршрутом або намалюйте свій.</div>
+    <button class="mitem" id="goAddKml"><span>📂</span><div><b>Додати файл маршруту</b><small>KML із телефона</small></div></button>
+    <button class="mitem" id="goDraw"><span>✏</span><div><b>Намалювати маршрут</b><small>Точки 1, 2, 3… на карті</small></div></button>
+   </div>
+   <div id="goDetail" style="display:none">
+    <div id="goName" style="font-size:18px;font-weight:700"></div>
+    <div id="goSum" class="small" style="margin:4px 0 10px;font-size:14px"></div>
+    <div id="goChips" class="small" style="line-height:1.6;margin-bottom:10px"></div>
+    <button id="goStart" class="primary" style="width:100%;font-size:19px;padding:16px">▶ Я НА ПОЧАТКУ. ПІШЛИ</button>
+    <button id="goElse" style="width:100%;margin-top:8px;padding:12px">Я не на початку маршруту</button>
+    <button id="goBack" style="width:100%;margin-top:8px;padding:10px">← До списку маршрутів</button>
    </div>
   </div>
 
@@ -311,13 +351,10 @@ details.adv summary{cursor:pointer;font-size:14px;padding:6px 0;color:#e8d5e0}
   </div>
  </div>
  <div id="bar">
-  <button id="bKml"><span>📂</span><small>KML</small></button>
-  <button id="bLayers"><span>☰</span><small>Шари</small></button>
-  <button id="bOff"><span>⬇</span><small>Офлайн</small></button>
-  <button id="bRoute"><span>✏</span><small>Маршрут</small></button>
-  <button id="bPdr"><span>👣</span><small>Кроки</small></button>
-  <button id="bGps"><span>⌖</span><small>GPS</small></button>
+  <button id="bGo"><span>▶</span><b>Піти по маршруту</b></button>
+  <button id="bMenu"><span>⚙</span><small>Меню</small></button>
  </div>
+ <button id="goHere" style="display:none">▶ СТАРТ ТУТ</button>
 </div>
 <div id="toast"></div>
 <div id="dlg"><div class="box"><b id="dT"></b><p id="dP"></p><div id="dB"></div></div></div>
@@ -1484,7 +1521,7 @@ async function saveTrack(pts,steps,dist,share){
  if(share)await shareKml(name,kml);
 }
 async function pdrStop(){
- lockEnd();flogPush({k:"stop"});flogSave();
+ lockEnd();setTimeout(recUi,200);flogPush({k:"stop"});flogSave();
  if(!pdrOn)return;
  const s=eng.state();
  const ch=await dialog("Завершити трек?","Кроків: "+s.steps+", відстань ≈ "+Math.round(s.dist)+" м.",[
@@ -1574,7 +1611,7 @@ setInterval(()=>{
 },2000);
 
 /* ---------- Режим розробника, журнал польового тесту, діагностика ---------- */
-const BUILD="v8-dev";
+const BUILD="v9-dev";
 const LOCKED=false; // false: збірка для тестування, усе відкрито. true: кінцева збірка, тонкі налаштування лише за кодом
 function devOpen(){return !LOCKED||!!pc.dev;}
 const DEV_HASH="442cfe6b049aa";
@@ -1660,6 +1697,57 @@ setInterval(()=>{ // знімок стану раз на секунду та а�
  flogPush({k:"o",a:lastOri?+lastOri.a.toFixed(1):null,b:lastOri?+lastOri.b.toFixed(1):null,g:lastOri?+lastOri.g.toFixed(1):null,ab:lastOri?(lastOri.abs?1:0):null,raw:s.raw==null?null:Math.round(s.raw),off:Math.round(s.offset),hd:s.heading==null?null:Math.round(s.heading),fu:s.fused?1:0,gk:+(s.gk||0).toFixed(1),rr:lastRR?[+lastRR[0].toFixed(1),+lastRR[1].toFixed(1),+lastRR[2].toFixed(1)]:null,n:s.steps,al:s.needAlign?1:0});
 },1000);
 setInterval(()=>{if(pdrOn&&devOpen())flogSave();},20000);
+
+/* ---------- Простий головний екран: «Піти по маршруту» і меню ---------- */
+let goSel=-1;
+function routeLenM(c){let t=0;for(let i=1;i<c.line.length;i++)t+=hav(c.line[i-1],c.line[i]);return t;}
+function recUi(){document.body.classList.toggle("rec",!!pdrOn);setTimeout(()=>{try{map.invalidateSize();}catch(e){}},60);}
+function goShowList(){
+ $("goDetail").style.display="none";
+ const cs=routeCands(),box=$("goList");box.innerHTML="";
+ $("goEmpty").style.display=cs.length?"none":"block";
+ const sl=lenCm("walk")/100;
+ cs.forEach((c,i)=>{
+  const b=document.createElement("button");b.className="mitem goitem";
+  b.innerHTML='<span>🥾</span><div><b></b><small></small></div>';
+  b.querySelector("b").textContent=c.label;
+  b.querySelector("small").textContent=c.wps.length+" точок · "+fmtDist(routeLenM(c),sl);
+  b.onclick=()=>goShowDetail(i);box.appendChild(b);
+ });
+ if(cs.length)box.insertAdjacentHTML("afterbegin",'<div class="small" style="font-size:14px;margin-bottom:2px">Оберіть маршрут:</div>');
+}
+function goShowDetail(i){
+ const cs=routeCands(),c=cs[i];if(!c)return;goSel=i;
+ $("goList").innerHTML="";$("goEmpty").style.display="none";$("goDetail").style.display="block";
+ $("goName").textContent=c.label;
+ $("goSum").textContent=c.wps.length+" точок · "+fmtDist(routeLenM(c),lenCm("walk")/100);
+ const chip=(t,k)=>'<span class="chip '+k+'">'+t+'</span>';
+ let h="";
+ h+=pc.len&&pc.len.walk?chip("👣 Крок відкалібровано","ok"):chip("👣 Крок зі зросту "+pc.h+" см (точніше після калібрування)","warn");
+ h+=!pc.cmp?chip("🧭 Компас не перевірено","warn"):pc.cmp.rms<10?chip("🧭 Компас у порядку","ok"):pc.cmp.rms<20?chip("🧭 Компас так собі","warn"):chip("🧭 Компас збитий","warn");
+ h+='<div style="margin-top:6px">Телефон краще тримати в нагрудній кишені або перед собою екраном до себе. Далі просто йдіть: телефон сам скаже вібрацією, якщо збилися з маршруту.</div>';
+ $("goChips").innerHTML=h;
+}
+function goBegin(mode){
+ if(goSel<0)return;
+ fillRouteSelect();$("pRoute").value=String(goSel);$("pStartAt").value=mode;
+ $("goHere").style.display="none";
+ pdrStart().then(recUi);
+}
+$("bGo").onclick=()=>{
+ if(pdrOn){toast("Запис уже йде.");return;}
+ goSel=-1;goShowList();openSheet("pGo");
+};
+$("bMenu").onclick=()=>openSheet("pMenu");
+setInterval(()=>{if(document.body.classList.contains("rec")!==!!pdrOn)recUi();},500);
+$("goStart").onclick=()=>goBegin("first");
+$("goElse").onclick=()=>{closeSheets();$("goHere").style.display="block";toast("Наведіть перехрестя на ваше місце на карті й натисніть «СТАРТ ТУТ».",7000);};
+$("goHere").onclick=()=>goBegin("cross");
+$("goBack").onclick=goShowList;
+$("goAddKml").onclick=()=>{closeSheets();$("bKml").click();};
+$("goDraw").onclick=()=>{closeSheets();$("bRoute").click();};
+$("mCompass").onclick=()=>{$("pMenu").classList.remove("open");closeSheets();$("bLiveCmp").click();};
+$("pMenu").addEventListener("click",e=>{const b=e.target.closest("button");if(b&&b.id!=="mCompass"&&!b.dataset.close)setTimeout(()=>{if(b.id==="bKml"||b.id==="bGps")$("pMenu").classList.remove("open");},0);});
 let calTimer=null;
 $("pCalBtn").onclick=async()=>{
  if(pdrOn){toast("Спершу завершіть запис треку.");return;}
@@ -1816,7 +1904,7 @@ async function loadStored(){
  const b=unionBounds(true);
  if(b)map.fitBounds(b.pad(.1),{maxZoom:18});
  renderLabels();offUpdateEstimate();
- if(!files.length)toast("Натисни «KML» внизу, щоб відкрити файл із сіткою.",7000);
+ if(!files.length)toast("Щоб додати маршрут чи сітку: ⚙ Меню → Файли KML.",7000);
  setTimeout(firstRunPrompt,1200);
 })();
 </script>
