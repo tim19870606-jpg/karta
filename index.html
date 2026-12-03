@@ -87,6 +87,16 @@ input[type=number]{width:100%;padding:11px;background:#1e0a0c;color:#fff;border:
 #cmpBar{height:100%;width:0;background:#ffd166;transition:width .2s}
 .calinfo{margin-top:6px;font-size:14px}
 details.adv summary{cursor:pointer;font-size:14px;padding:6px 0;color:#e8d5e0}
+#navBar{display:none;align-items:center;gap:12px;border-radius:10px;padding:8px 10px;margin-bottom:6px;background:#3a2a33;color:#fff}
+#navBar.ok{background:#1f6b45}#navBar.bad{background:#a32020}#navBar.wait{background:#5b4a1c}
+#navArrow{font-size:48px;line-height:1;width:52px;text-align:center;transition:transform .25s}
+#navTxt{font-weight:700;font-size:17px;line-height:1.25;white-space:pre-line}
+#lockView{display:none;position:fixed;inset:0;z-index:6000;background:#000;color:#555;flex-direction:column;align-items:center;justify-content:center;text-align:center;touch-action:none;user-select:none;-webkit-user-select:none}
+#lockInfo{font:700 22px/1.4 Consolas,monospace;color:#2f8f5f;white-space:pre-line;margin-bottom:18px}
+#lockInfo.bad{color:#b33}
+#lockHint{font-size:14px;line-height:1.4;max-width:280px}
+#lockBar{position:absolute;left:20px;right:20px;bottom:30px;height:6px;background:#161616;border-radius:3px;overflow:hidden}
+#lockFill{height:100%;width:0;background:#555}
 </style>
 </head>
 <body>
@@ -106,6 +116,7 @@ details.adv summary{cursor:pointer;font-size:14px;padding:6px 0;color:#e8d5e0}
   </div>
 
   <div id="pdrHud">
+   <div id="navBar"><div id="navArrow">↑</div><div id="navTxt"></div></div>
    <div id="pdrInfo"></div>
    <div class="btns">
     <button id="hFollow" class="on"><span>🎯</span><small>Стежити</small></button>
@@ -113,6 +124,8 @@ details.adv summary{cursor:pointer;font-size:14px;padding:6px 0;color:#e8d5e0}
     <button id="hAlign"><span>🧭</span><small>Курс</small></button>
     <button id="hUp"><span>⛰</span><small>Вгору</small></button>
     <button id="hPause"><span>⏸</span><small>Пауза</small></button>
+    <button id="hMark" style="display:none"><span>📝</span><small>Мітка</small></button>
+    <button id="hLock"><span>🔒</span><small>Блок</small></button>
     <button id="hStop" class="danger"><span>⏹</span><small>Стоп</small></button>
    </div>
    <div class="btns" id="hNavBtns" style="display:none">
@@ -123,7 +136,7 @@ details.adv summary{cursor:pointer;font-size:14px;padding:6px 0;color:#e8d5e0}
   </div>
 
   <div class="sheet" id="pPdr">
-   <div class="head"><h2>👣 Трек без GPS та інтернету</h2><button data-close="pPdr">✕</button></div>
+   <div class="head"><h2 id="pdrTitle">👣 Трек без GPS та інтернету</h2><button data-close="pPdr">✕</button></div>
    <div class="sec">
     <div class="small" style="font-size:15px;line-height:1.4">Трек без GPS і інтернету: телефон рахує кроки й дивиться компасом.<br><b>Зробіть кроки 1 → 2 → 3.</b></div>
     <button id="bLiveCmp" class="primary" style="width:100%;margin-top:8px;font-size:16px;padding:12px">🧭 Показати компас</button>
@@ -142,7 +155,7 @@ details.adv summary{cursor:pointer;font-size:14px;padding:6px 0;color:#e8d5e0}
     <label class="small" for="pCalDist" style="display:block;margin-top:6px">Скільки метрів пройдете</label>
     <div class="row"><input type="number" id="pCalDist" inputmode="numeric" value="100"><button id="pCalBtn">▶ Почати</button></div>
     <div id="pCalInfo" class="small calinfo"></div>
-    <details class="adv"><summary>Змінити довжину кроку вручну</summary>
+    <details class="adv" id="pLenDet"><summary>Змінити довжину кроку вручну</summary>
      <div class="row">
       <div><label class="small" for="pLenWalk">Ходьба, см</label><input type="number" id="pLenWalk" inputmode="numeric"></div>
       <div><label class="small" for="pLenRun">Біг, см</label><input type="number" id="pLenRun" inputmode="numeric"></div>
@@ -189,15 +202,30 @@ details.adv summary{cursor:pointer;font-size:14px;padding:6px 0;color:#e8d5e0}
     <button id="pStart" class="primary" style="width:100%;margin-top:8px;font-size:17px;padding:14px">▶ Старт запису треку</button>
    </div>
 
+
+   <div class="sec" id="pDev" style="display:none">
+    <h3>🔧 Розробник <span class="bdg warn" id="pDevVer"></span></h3>
+    <label class="chk"><input type="checkbox" id="pDevLog"> Вести журнал польового тесту</label>
+    <div id="pDevInfo" class="small" style="margin:6px 0"></div>
+    <div class="row"><button id="pDevShare">📤 Надіслати журнал</button><button id="pDevClear">🗑 Очистити</button></div>
+    <button id="pDevDiag" style="width:100%;margin-top:8px">🔬 Діагностика датчиків (5 с)</button>
+    <pre id="pDevDiagOut" style="white-space:pre-wrap;font-size:12px;margin:6px 0 0"></pre>
+    <button id="pDevDiagShare" style="width:100%;margin-top:6px;display:none">📤 Надіслати діагностику</button>
+    <label class="small" for="pOffDist" style="display:block;margin-top:10px">Коли вібрувати, якщо збилися з маршруту</label>
+    <select id="pOffDist"><option value="15">Суворо: за 15 м від лінії</option><option value="30">Звичайно: за 30 м</option><option value="50">Вільно: за 50 м</option></select>
+    <div class="small" style="margin-top:8px">Під час запису з’являється кнопка 📝 «Мітка»: коли стоїте біля чогось відомого (стовп, перехрестя), натисніть її й напишіть, що це. Це потрібно, щоб звірити трек із реальністю.</div>
+    <button id="pDevOff" style="width:100%;margin-top:8px">Вимкнути режим розробника</button>
+   </div>
    <details class="sec adv"><summary>⚙ Додаткові налаштування</summary>
-    <label class="small" for="pMode" style="display:block;margin-top:8px">Де тримаєте телефон</label>
+    <div id="pModeBox"><label class="small" for="pMode" style="display:block;margin-top:8px">Де тримаєте телефон</label>
     <select id="pMode">
      <option value="hand">У руці перед собою, екраном до себе (точніше)</option>
      <option value="pocket">У кишені / на грудях / у рюкзаку (експериментально)</option>
     </select>
     <label class="small" for="pDecl" style="display:block;margin-top:8px">Магнітне схилення, °</label>
     <input type="number" id="pDecl" inputmode="decimal" step="0.5">
-    <div class="small">Для Запоріжжя близько +7°. Не змінюйте без потреби.</div>
+    <div class="small">Для Запоріжжя близько +7°. Не змінюйте без потреби.</div></div>
+    <label class="chk" style="margin-top:8px"><input type="checkbox" id="pAutoLock"> Сам блокувати екран від дотиків під час запису (через 20 с)</label>
     <label class="small" for="pAuthor" style="display:block;margin-top:8px">Ваше ім’я у файлах треків</label>
     <input type="text" id="pAuthor" placeholder="Наприклад: Оля" autocomplete="off">
     <div class="small">Додається до збережених треків, щоб база й інші бачили, від кого трек.</div>
@@ -209,6 +237,8 @@ details.adv summary{cursor:pointer;font-size:14px;padding:6px 0;color:#e8d5e0}
    </div>
   </div>
 
+
+  <div id="lockView"><div id="lockInfo"></div><div id="lockHint">Екран заблоковано від дотиків.<br>Запис іде. Щоб розблокувати: притримайте палець 2 с.</div><div id="lockBar"><div id="lockFill"></div></div></div>
 
   <div id="cmpView" style="display:none;position:fixed;inset:0;z-index:5000;background:#1c0f17;color:#fff;flex-direction:column;align-items:center;justify-content:center;padding:16px;text-align:center">
    <div style="font-size:15px;opacity:.85;margin-bottom:6px">Куди дивиться телефон</div>
@@ -226,6 +256,7 @@ details.adv summary{cursor:pointer;font-size:14px;padding:6px 0;color:#e8d5e0}
     <polygon points="0,-60 12,-30 -12,-30" fill="#ffd166"/>
    </svg>
    <div class="small" style="font-size:14px;margin-top:10px;max-width:320px;line-height:1.4">Жовта стрілка вгору: це ваш напрямок. Червоне <b>N</b>: північ. Повернулися обличчям на північ: <b>0°</b>, схід: <b>90°</b>, південь: <b>180°</b>, захід: <b>270°</b>.</div>
+   <div id="lcDbg" style="font:12px monospace;opacity:.75;margin-top:8px;white-space:pre-line"></div>
    <div id="lcNote" class="small" style="font-size:14px;margin-top:8px;color:#ffd166"></div>
    <button id="lcClose" class="primary" style="margin-top:14px;padding:12px 40px;font-size:17px">Закрити</button>
   </div>
@@ -438,10 +469,11 @@ const PDR=(function(){
   return[[cA*cG-sA*sB*sG,-cB*sA,cG*sA*sB+cA*sG],[cG*sA+cA*sB*sG,cA*cB,sA*sG-cA*cG*sB],[-cB*sG,sB,cB*cG]];
  }
  function create(opt){
-  const o=Object.assign({heightM:1.75,declination:7,mode:"hand",lat:0,lng:0,len:{}},opt||{});
+  const o=Object.assign({heightM:1.75,declination:7,mode:"hand",lat:0,lng:0,len:{},tau:40,gk:0},opt||{});
   o.len=o.len||{};
   const S={lat:o.lat,lng:o.lng,moving:false,uphill:false,steps:0,total:0,dist:0,offset:0,
    R:null,fx:0,fy:0,haveF:false,gLp:G,sm:0,p1:0,p2:0,t1:0,tLast:null,lastStep:-99,avgInt:.55,peakAvg:3,
+   H:null,gk:o.gk||1,gkSet:!!o.gk,gT:-99,tG:null,tNow:0,aC:0,aG:0,lastRaw:null,
    ints:[],cad:0,mode:"walk",win:[],prevH:null,needAlign:(o.needAlign!=null?!!o.needAlign:o.mode==="pocket"),calib:null,onStep:null,lastLen:0};
   const lenOf=m=>{const c=o.len[m];if(c>0)return c;const h=o.heightM;return m==="run"?.55*h:m==="up"?.33*h:.415*h;};
   function orient(al,be,ga){setR(rotM(al,be,ga));}
@@ -459,8 +491,38 @@ const PDR=(function(){
    if(!S.haveF){S.fx=ex;S.fy=ey;S.haveF=true;}else{S.fx+=(ex-S.fx)*.12;S.fy+=(ey-S.fy)*.12;}
   }
   function rawHeading(){return Math.atan2(S.fx,S.fy)*R2D;}
+  function target(){return S.haveF?w360(rawHeading()+o.declination+S.offset):null;}
+  function fusedOn(){return S.gkSet&&S.H!=null&&S.tNow-S.gT<1.5;}
+  function headingNow(){ // курс: гіроскоп тримає, компас повільно підправляє
+   if(!S.haveF||S.needAlign)return null;
+   return fusedOn()?S.H:target();
+  }
+  function gyro(t,al,be,ga){
+   if(o.mode!=="hand"||!S.R||al==null||be==null||ga==null)return;
+   const R=S.R,dt=S.tG==null?0:Math.min(.2,Math.max(0,t-S.tG));S.tG=t;S.tNow=t;
+   const w=R[2][0]*be+R[2][1]*ga+R[2][2]*al; // вертикальна складова обертання, проти годинникової додатна
+   if(S.haveF){
+    const rh=rawHeading();
+    if(S.lastRaw!=null&&dt>0){
+     S.aC+=w180(rh-S.lastRaw);S.aG+=-w*dt;
+     if(!S.gkSet&&Math.abs(S.aC)>70){ // визначаємо одиниці гіроскопа: °/с чи рад/с
+      const r=Math.abs(S.aG)>1e-9?S.aC/S.aG:0;
+      if(r>.5&&r<2){S.gk=1;S.gkSet=true;}else if(r>30&&r<90){S.gk=R2D;S.gkSet=true;}
+      if(S.gkSet){if(o.onGk)o.onGk(S.gkSet?(S.gk>1?R2D:1):1);}else{S.aC=0;S.aG=0;}
+     }
+    }
+    S.lastRaw=rh;
+   }
+   if(dt<=0||S.needAlign||!S.haveF||!S.gkSet)return; // поки одиниці гіроскопа не підтверджено компасом, курс лише з компаса
+   const gap=t-S.gT;S.gT=t;
+   const T=target();
+   if(S.H==null||gap>1.5){S.H=T;return;}
+   S.H=w360(S.H-w*S.gk*dt);
+   const er=w180(T-S.H),tau=o.tau*(1+(er/15)*(er/15)); // велика розбіжність: найімовірніше збій компаса, довіряємо гіроскопу
+   S.H=w360(S.H+er*Math.min(1,dt/tau));
+  }
   function motion(t,ax,ay,az){
-   const dt=S.tLast==null?.02:Math.min(.2,Math.max(.001,t-S.tLast));S.tLast=t;
+   const dt=S.tLast==null?.02:Math.min(.2,Math.max(.001,t-S.tLast));S.tLast=t;if(t>S.tNow)S.tNow=t;
    const m=Math.sqrt(ax*ax+ay*ay+az*az);
    S.gLp+=(m-S.gLp)*(1-Math.exp(-dt/1.5));
    const raw=m-S.gLp,s=S.sm+(raw-S.sm)*(1-Math.exp(-dt/.05));S.sm=s;
@@ -495,24 +557,24 @@ const PDR=(function(){
    if(S.calib){S.calib.steps++;S.calib.modes[S.mode]=(S.calib.modes[S.mode]||0)+1;}
    const win=S.win;S.win=[];
    if(!S.moving)return;
+   const L=lenOf(S.mode);S.lastLen=L;
+   S.steps++;S.dist+=L; // кроки й метри рахуються завжди, навіть коли курс ще невідомий
    let h=null;
-   if(o.mode==="hand"){
-    if(S.haveF&&!S.needAlign)h=w360(rawHeading()+o.declination+S.offset);
-   }else if(S.prevH!=null){
+   if(o.mode==="hand"){h=headingNow();}
+   else if(S.prevH!=null){
     const b=pca(win,S.prevH);
     h=b==null?S.prevH:w360(S.prevH+w180(b-S.prevH)*.5);
     S.prevH=h;
    }
-   if(h==null)return;
-   const L=lenOf(S.mode);S.lastLen=L;
+   if(h==null){if(S.onStep)S.onStep({moved:false,lat:S.lat,lng:S.lng,heading:null,len:L,mode:S.mode,steps:S.steps,dist:S.dist,cad:S.cad});return;}
    S.lat+=L*Math.cos(h*D2R)/111320;
    S.lng+=L*Math.sin(h*D2R)/(111320*Math.cos(S.lat*D2R));
-   S.steps++;S.dist+=L;
-   if(S.onStep)S.onStep({lat:S.lat,lng:S.lng,heading:h,len:L,mode:S.mode,steps:S.steps,dist:S.dist,cad:S.cad});
+   if(S.onStep)S.onStep({moved:true,lat:S.lat,lng:S.lng,heading:h,len:L,mode:S.mode,steps:S.steps,dist:S.dist,cad:S.cad});
   }
   return{
-   orient,orientQ,motion,
-   align(b){if(S.haveF)S.offset=w180(b-(rawHeading()+o.declination));S.prevH=w360(b);S.needAlign=false;},
+   orient,orientQ,motion,gyro,
+   nudge(d){S.offset=w180(S.offset+d);if(S.H!=null)S.H=w360(S.H+d);if(S.prevH!=null)S.prevH=w360(S.prevH+d);},
+   align(b){if(S.haveF)S.offset=w180(b-(rawHeading()+o.declination));S.prevH=w360(b);S.H=w360(b);S.gT=S.tNow;S.needAlign=false;},
    resetF(){S.haveF=false;},
    setPos(la,lo){S.lat=la;S.lng=lo;},
    setMoving(v){S.moving=!!v;},
@@ -524,8 +586,8 @@ const PDR=(function(){
    set onStep(f){S.onStep=f;},
    state(){
     let h=null;
-    if(o.mode==="hand"){if(S.haveF&&!S.needAlign)h=w360(rawHeading()+o.declination+S.offset);}else h=S.prevH;
-    return{raw:(o.mode==="hand"&&S.haveF)?w360(rawHeading()+o.declination):null,offset:S.offset,lat:S.lat,lng:S.lng,steps:S.steps,total:S.total,dist:S.dist,heading:h,mode:S.mode,cad:S.cad,len:S.lastLen||lenOf(S.mode),needAlign:S.needAlign,hasOri:S.haveF,moving:S.moving};
+    if(o.mode==="hand")h=headingNow();else h=S.prevH;
+    return{raw:(o.mode==="hand"&&S.haveF)?w360(rawHeading()+o.declination):null,offset:S.offset,lat:S.lat,lng:S.lng,steps:S.steps,pairs:S.steps/2,fused:fusedOn(),gk:S.gk,total:S.total,dist:S.dist,heading:h,mode:S.mode,cad:S.cad,len:S.lastLen||lenOf(S.mode),needAlign:S.needAlign,hasOri:S.haveF,moving:S.moving};
    }
   };
  }
@@ -965,33 +1027,36 @@ async function firstRunPrompt(){
 }
 
 /* ---------- Трек без GPS (кроки + курс) ---------- */
-const pc=Object.assign({h:175,decl:7,mode:"hand",len:{walk:null,run:null,up:null},follow:true},LS.get("pdr",{}));
+const pc=Object.assign({h:175,decl:7,mode:"hand",len:{walk:null,run:null,up:null},follow:true,offDist:30,autoLock:true},LS.get("pdr",{}));
 pc.len=Object.assign({walk:null,run:null,up:null},pc.len||{});
 const savePc=()=>LS.set("pdr",pc);
 const MODE_UA={walk:"ходьба",run:"біг",up:"вгору"};
 const formulaLen=m=>Math.round(pc.h*(m==="run"?.55:m==="up"?.33:.415));
 const lenCm=m=>pc.len[m]>0?pc.len[m]:formulaLen(m);
-function engOpts(){return{heightM:pc.h/100,declination:pc.decl,mode:pc.mode,len:{walk:lenCm("walk")/100,run:lenCm("run")/100,up:lenCm("up")/100}};}
+function engOpts(){return{heightM:pc.h/100,declination:pc.decl,mode:pc.mode,gk:pc.gk||0,onGk:v=>{if(pc.gk!==v){pc.gk=v;savePc();}},len:{walk:lenCm("walk")/100,run:lenCm("run")/100,up:lenCm("up")/100}};}
 let eng=null,pdrOn=false,pdrPaused=false,pdrPts=[],pdrLine=null,pdrMark=null,pdrArmed=null,followBefore=true;
 let calibOn=false,sensorCount=0,gotMotion=false,gotOri=false,absSensor=null,wake=null,hudTimer=null,relWarned=false;
 
 function fillPdrUi(){
  try{renderBadges();}catch(e){}
+ $("pOffDist").value=String(pc.offDist||30);$("pAutoLock").checked=pc.autoLock!==false;
  $("pHeight").value=pc.h;$("pMode").value=pc.mode;$("pDecl").value=pc.decl;
  $("pLenWalk").value=lenCm("walk");$("pLenRun").value=lenCm("run");$("pLenUp").value=lenCm("up");
 }
 $("pHeight").onchange=()=>{const v=+$("pHeight").value;if(v>=120&&v<=230){pc.h=v;savePc();if(eng)eng.setOpts(engOpts());}fillPdrUi();};
+$("pOffDist").onchange=()=>{pc.offDist=+$("pOffDist").value;savePc();};
+$("pAutoLock").onchange=()=>{pc.autoLock=$("pAutoLock").checked;savePc();};
 $("pMode").onchange=()=>{pc.mode=$("pMode").value;savePc();if(pdrOn)toast("Положення телефона зміниться під час наступного старту.");};
 $("pDecl").onchange=()=>{const v=parseFloat($("pDecl").value);if(isFinite(v)&&Math.abs(v)<=30){pc.decl=v;savePc();if(eng)eng.setOpts(engOpts());}fillPdrUi();};
 [["pLenWalk","walk"],["pLenRun","run"],["pLenUp","up"]].forEach(([id,m])=>{$(id).onchange=()=>{const v=+$(id).value;if(v>=20&&v<=200){pc.len[m]=Math.round(v);savePc();if(eng)eng.setOpts(engOpts());}fillPdrUi();};});
 $("pLenReset").onclick=()=>{pc.len={walk:null,run:null,up:null};savePc();if(eng)eng.setOpts(engOpts());fillPdrUi();toast("Довжини кроку розраховано зі зросту.");};
 
 /* датчики */
-function onMotion(e){const g=e.accelerationIncludingGravity;if(!g||g.x==null||!eng)return;gotMotion=true;eng.motion(performance.now()/1000,g.x,g.y,g.z);}
+function onMotion(e){const g=e.accelerationIncludingGravity;if(!g||g.x==null||!eng)return;gotMotion=true;const t=performance.now()/1000;const r=e.rotationRate;if(r&&r.alpha!=null){lastRR=[r.alpha,r.beta,r.gamma];if(eng.gyro)eng.gyro(t,r.alpha,r.beta,r.gamma);}eng.motion(t,g.x,g.y,g.z);}
 let relOk=false,relUsed=false,relTimer=null;
 function onOriAbs(e){
  if(e.alpha==null||!eng||absSensor)return;
- gotOri=true;
+ gotOri=true;lastOri={a:e.alpha,b:e.beta,g:e.gamma,abs:true};
  if(relUsed){relUsed=false;eng.resetF&&eng.resetF();eng.setNeedAlign(true);toast("З'явився компас: задайте курс кнопкою 🧭 ще раз.",6000);}
  eng.orient(e.alpha,e.beta,e.gamma);
 }
@@ -999,6 +1064,7 @@ function onOriRel(e){
  if(gotOri||e.alpha==null||!eng||absSensor)return;
  if(e.absolute!==true&&!relOk)return; // відносні дані (нуль = де увімкнули) не мішаємо з компасом: чекаємо абсолютні
  if(e.absolute!==true)relUsed=true;
+ lastOri={a:e.alpha,b:e.beta,g:e.gamma,abs:false};
  eng.orient(e.alpha,e.beta,e.gamma);
  if(!e.absolute&&!relWarned){relWarned=true;eng.setNeedAlign(true);toast("Компас недоступний: напрямок задайте вручну кнопкою 🧭 (наведіть перехрестя вперед по ходу й натисніть).",9000);}
 }
@@ -1011,6 +1077,7 @@ async function sensorsOn(){
    if(typeof DeviceOrientationEvent!=="undefined"&&DeviceOrientationEvent.requestPermission)await DeviceOrientationEvent.requestPermission();
   }
  }catch(e){}
+ keepAwake(true);
  window.addEventListener("devicemotion",onMotion);
  window.addEventListener("deviceorientationabsolute",onOriAbs);
  window.addEventListener("deviceorientation",onOriRel);
@@ -1026,9 +1093,11 @@ async function sensorsOn(){
  setTimeout(()=>{if(sensorCount>0&&!gotMotion)toast("Датчики руху не відповідають. Перевірте, що телефон має акселерометр, і спробуйте ще раз.",9000);},2500);
  return true;
 }
+function keepAwake(v){try{if(window.KartaNative&&KartaNative.keepOn)KartaNative.keepOn(!!v);}catch(e){}}
 function sensorsOff(){
  if(sensorCount===0)return;
  if(--sensorCount>0)return;
+ keepAwake(false);
  clearTimeout(relTimer);
  window.removeEventListener("devicemotion",onMotion);
  window.removeEventListener("deviceorientationabsolute",onOriAbs);
@@ -1040,9 +1109,20 @@ function sensorsOff(){
 
 /* малювання */
 function arrowIcon(){return L.divIcon({className:"",iconSize:[0,0],html:'<div class="pdrArrow">▲</div>'});}
+let pdrSegs=[],pdrDrawn=0,pdrOffState=false;
+function plural(n,a,b,c){n=Math.abs(Math.round(n));const m=n%100,k=n%10;return(m>10&&m<15)?c:k===1?a:(k>=2&&k<=4)?b:c;}
+function fmtDist(m,stepLen){const pr=Math.round(m/(2*stepLen));return pr+" "+plural(pr,"парокрок","парокроки","парокроків")+" · "+(m>=1000?(m/1000).toFixed(2)+" км":Math.round(m)+" м");}
+function pdrSegAdd(p){
+ const off=nav?pdrOffState:false,sg=pdrSegs[pdrSegs.length-1];
+ if(sg&&sg.off===off){sg.line.addLatLng(p);return;}
+ const prev=pdrDrawn>0?pdrPts[pdrDrawn-1]:null;
+ const col=!nav?"#ff9f1c":off?"#ff4d4d":"#3ddc84";
+ const line=L.polyline(prev?[prev,p]:[p],{color:col,weight:nav?6:4,opacity:.95,dashArray:nav?null:"7 6",interactive:false}).addTo(map);
+ pdrSegs.push({off,line});
+}
 function drawPdr(){
- if(!pdrLine){pdrLine=L.polyline([],{color:"#ff9f1c",weight:4,opacity:.95,dashArray:"7 6",interactive:false}).addTo(map);}
- pdrLine.setLatLngs(pdrPts);
+ if(pdrDrawn>pdrPts.length)clearPdrSegs();
+ while(pdrDrawn<pdrPts.length){pdrSegAdd(pdrPts[pdrDrawn]);pdrDrawn++;}
  const p=pdrPts[pdrPts.length-1];
  if(!pdrMark){pdrMark=L.marker(p,{icon:arrowIcon(),interactive:false,keyboard:false,zIndexOffset:1000}).addTo(map);}
  pdrMark.setLatLng(p);
@@ -1050,33 +1130,82 @@ function drawPdr(){
  if(el&&el.firstChild&&st)el.firstChild.style.transform="rotate("+(st.heading==null?0:st.heading)+"deg)";
  if(pc.follow&&!pdrArmed)map.setView(p,map.getZoom(),{animate:false});
 }
+function clearPdrSegs(){pdrSegs.forEach(g=>{try{map.removeLayer(g.line);}catch(e){}});pdrSegs=[];pdrDrawn=0;}
 function clearPdrDraw(){
+ clearPdrSegs();pdrOffState=false;navHist=[];
  if(pdrLine){map.removeLayer(pdrLine);pdrLine=null;}
  if(pdrMark){map.removeLayer(pdrMark);pdrMark=null;}
 }
 function updateHud(){
  if(!eng||!pdrOn)return;
  const s=eng.state(),p=pdrPts[pdrPts.length-1];
- const banner=pdrPaused?"⏸ ПАУЗА (крок не рахується)":s.needAlign?"⚠ ЗАДАЙТЕ КУРС: наведіть перехрестя на орієнтир попереду й натисніть 🧭":"● ЗАПИС ТРЕКУ ІДЕ";
- let t=banner+"\n👣 "+s.steps+" · "+Math.round(s.dist)+" м · "+(s.heading==null?"курс —":"курс "+Math.round(s.heading)+"°")+(s.raw!=null?" (компас "+Math.round(s.raw)+"°, поправка "+Math.round(s.offset)+"°)":"")+"\n"+MODE_UA[s.mode]+" · "+Math.round((s.cad||0)*60)+" кр/хв · крок "+Math.round(s.len*100)+" см\n"+mgrsPretty(mgrsAt(p[0],p[1]));
- if(nav){const ni=navUpdate(p,s.heading,s.len);t+="\n"+navText(ni,s.heading);
+ const banner=pdrPaused?"⏸ ПАУЗА (крок не рахується)":s.needAlign?"⏳ Визначаю напрямок…":"● ЗАПИС ТРЕКУ ІДЕ";
+ const pr2=Math.round(s.steps/2);
+ let t=banner+"\n👣 "+pr2+" "+plural(pr2,"парокрок","парокроки","парокроків")+" ("+s.steps+" кр.) · "+Math.round(s.dist)+" м\n"+(s.heading==null?"курс —":"курс "+Math.round(s.heading)+"° ("+(s.fused?"гіроскоп":"компас")+")")+(s.raw!=null?" · компас "+Math.round(s.raw)+"°, поправка "+Math.round(s.offset)+"°":"")+"\n"+mgrsPretty(mgrsAt(p[0],p[1]));
+ const nb=$("navBar");
+ if(nav){
+  const ni=navUpdate(p,s.heading,s.len);
+  let cls="",big="",rel=null;
+  if(ni){
+   if(ni.end){cls="ok";big="🏁 УСІ ТОЧКИ ПРОЙДЕНО";}
+   else{
+    const kx=111320*Math.cos(p[0]*Math.PI/180);
+    const toProj=pdrOffState,tgt=toProj?[ni.proj.lat,ni.proj.lng]:[ni.wp.lat,ni.wp.lng];
+    const brg=(Math.atan2((tgt[1]-p[1])*kx,(tgt[0]-p[0])*111320)*180/Math.PI+360)%360;
+    rel=s.heading==null?null:w180(brg-s.heading);
+    if(s.heading==null){cls="wait";big="⏳ Визначаю напрямок…";}
+    else if(pdrOffState){cls="bad";big="🔴 ЗБИЛИСЬ З МАРШРУТУ\n"+Math.round(ni.off)+" м "+(ni.left?"ліворуч":"праворуч")+" від лінії. Верніться "+(ni.left?"праворуч":"ліворуч");}
+    else{cls="ok";big="🟢 НА МАРШРУТІ\nДо точки "+ni.n+": "+fmtDist(ni.dist,s.len);}
+   }
+  }
+  nb.style.display="flex";nb.className=cls;
+  $("navTxt").textContent=big;
+  const ar=$("navArrow");ar.textContent=rel==null?"…":"↑";ar.style.transform=rel==null?"":"rotate("+Math.round(rel)+"deg)";
   if(ni&&!ni.end){const ll=L.latLng(ni.wp.lat,ni.wp.lng);if(!navRing)navRing=L.circleMarker(ll,{radius:16,color:"#ff9f1c",weight:3,fillOpacity:.1,interactive:false}).addTo(map);else navRing.setLatLng(ll);}
-  else if(navRing){map.removeLayer(navRing);navRing=null;}}
- if(!cmpFresh()&&pc.mode==="hand")t+="\n⚠ Компас не перевірено (див. «Кроки»)";
+  else if(navRing){map.removeLayer(navRing);navRing=null;}
+ }else nb.style.display="none";
+ if(!cmpFresh()&&pc.mode==="hand")t+="\n⚠ Компас не перевірено (див. ⚙)";
  if(pdrArmed==="line")t+="\n📌 Наведіть перехрестя на ваше місце на маршруті й натисніть 📌";
  if(!s.hasOri&&gotMotion)t+="\n⚠ Датчик напрямку не відповідає";
  if(pdrArmed==="fix")t+="\n📍 Наведіть перехрестя на ваше місце й натисніть 📍";
  if(pdrArmed==="align")t+="\n🧭 Наведіть перехрестя вперед по ходу руху й натисніть 🧭";
  $("pdrInfo").textContent=t;
+ if(lockOn)lockText();
  $("hUp").classList.toggle("on",!!eng._up);
  $("hFollow").classList.toggle("on",!!pc.follow);
  $("hPause").firstChild.textContent=pdrPaused?"▶":"⏸";$("hPause").lastChild.textContent=pdrPaused?"Далі":"Пауза";
  if(pdrMark){const el=pdrMark.getElement&&pdrMark.getElement();if(el&&el.firstChild)el.firstChild.style.transform="rotate("+(s.heading==null?0:s.heading)+"deg)";}
 }
 function saveDraft(){const s=eng?eng.state():{steps:0,dist:0};LS.set("pdrDraft",{pts:pdrPts,steps:s.steps,dist:s.dist,t:Date.now()});}
+let navHist=[],pdrAlertT=0;
+function circMean(a){let x=0,y=0;a.forEach(h=>{x+=Math.sin(h*Math.PI/180);y+=Math.cos(h*Math.PI/180);});return(Math.atan2(x,y)*180/Math.PI+360)%360;}
 function onStep(ev){
+ if(devOpen()){const sx=eng?eng.state():{};flogPush({k:"s",n:ev.steps,d:+ev.dist.toFixed(1),mv:ev.moved===false?0:1,hd:ev.heading==null?null:Math.round(ev.heading),la:+ev.lat.toFixed(6),lo:+ev.lng.toFixed(6),raw:sx.raw==null?null:Math.round(sx.raw),off:sx.offset==null?null:Math.round(sx.offset),fu:sx.fused?1:0,o:pdrOffState?1:0,len:+(ev.len||0).toFixed(3)});}
+ if(ev.moved===false){updateHud();return;}
  pdrPts.push([ev.lat,ev.lng]);
- if(nav&&navSnap){const pr=navProject(nav,[ev.lat,ev.lng]);if(pr.d<40){const la=ev.lat+(pr.lat-ev.lat)*.3,lo=ev.lng+(pr.lng-ev.lng)*.3;eng.setPos(la,lo);pdrPts[pdrPts.length-1]=[la,lo];}}
+ if(nav){
+  let pr=navProject(nav,[ev.lat,ev.lng]);
+  if(navSnap&&pr.d<40){const la=ev.lat+(pr.lat-ev.lat)*.3,lo=ev.lng+(pr.lng-ev.lng)*.3;eng.setPos(la,lo);pdrPts[pdrPts.length-1]=[la,lo];pr=navProject(nav,[la,lo]);}
+  // збився / знову на маршруті (з гістерезисом, щоб не мерехтіло)
+  const was=pdrOffState,OFF=pc.offDist||30,now=performance.now();
+  if(!pdrOffState&&pr.d>=OFF)pdrOffState=true;else if(pdrOffState&&pr.d<OFF*2/3)pdrOffState=false;
+  // вібрація ТІЛЬКИ коли збилися: один сигнал, потім повтор раз на 30 с, поки не повернулися. Звуку немає зовсім.
+  if(pdrOffState&&(!was||now-pdrAlertT>30000)){pdrAlertT=now;try{navigator.vibrate&&navigator.vibrate([500,200,500]);}catch(e){}}
+  if(pdrOffState!==was)flogPush({k:"route",off:pdrOffState?1:0,d:Math.round(pr.d)});
+  if(pdrOffState!==was)toast(pdrOffState?"Ви зійшли з маршруту!":"Знову на маршруті.",3500);
+  // самовиправлення курсу: якщо йдете поруч із лінією, курс підтягується до напрямку лінії
+  if(pr.d<20&&!pdrOffState){
+   navHist.push({h:ev.heading,b:pr.brg,l:ev.len});
+   const dist=navHist.reduce((a,x)=>a+x.l,0);
+   if(dist>=25){
+    const hs=navHist.map(x=>x.h),bs=navHist.map(x=>x.b),mh=circMean(hs),mb=circMean(bs);
+    const straight=hs.every(h=>Math.abs(w180(h-mh))<20)&&bs.every(b=>Math.abs(w180(b-mb))<15);
+    const d=w180(mb-mh);
+    if(straight&&Math.abs(d)<60&&Math.abs(d)>2)eng.nudge(Math.max(-10,Math.min(10,d*.5)));
+    navHist=[];
+   }
+  }else navHist=[];
+ }
  drawPdr();updateHud();
  if(ev.steps%10===0)saveDraft();
 }
@@ -1138,7 +1267,7 @@ function navUpdate(pos,heading,len){
  while(nav.next<nav.wps.length){
   const w=nav.wps[nav.next],d=hav(pos,[w.lat,w.lng]);
   if(d<15||nav.wpAlong[nav.next]<pr.along-15){
-   if(d<15){try{navigator.vibrate&&navigator.vibrate([120,60,120]);}catch(e){}toast("Точка "+w.n+" досягнута.",3000);}
+   if(d<15)toast("Точка "+w.n+" досягнута.",3000);
    nav.next++;
   }else break;
  }
@@ -1158,7 +1287,7 @@ function navText(i,heading){
   const dist=i.dist>=1000?(i.dist/1000).toFixed(2)+" км":Math.round(i.dist)+" м";
   let dir="азимут "+Math.round(i.brg)+"°";
   if(i.rel!=null){const a=Math.abs(Math.round(i.rel));dir=a<15?"↑ прямо":a>150?"↓ розвернутись":(i.rel>0?"↱ праворуч "+a+"°":"↰ ліворуч "+a+"°");}
-  t+="До точки "+i.n+": "+dist+(i.steps?" (~"+i.steps+" кр)":"")+" · "+dir;
+  t+="До точки "+i.n+": "+dist+(i.steps?" ≈ "+Math.round(i.steps/2)+" парокр.":"")+" · "+dir;
  }
  if(i.off>=10)t+="\n"+(i.off>=60?"⚠ ":"")+"Від лінії: "+(i.left?"ліворуч ":"праворуч ")+Math.round(i.off)+" м";
  return t;
@@ -1245,6 +1374,7 @@ function cmpFinish(){
  const rms=best;
  const gTot=Math.round(Math.abs(c.s[c.s.length-1][1])*bs);
  cmpDiag="компас "+Math.round(Math.abs(c.C))+"°, гіро "+gTot+"° (×"+(bs>1?"рад":"град")+")";
+ if(rms<25)pc.gk=bs>1?57.2958:1; // одиниці гіроскопа підтверджено компасом
  pc.cmp={rms,ts:Date.now(),diag:cmpDiag};savePc();renderCmp();
 }
 $("pCmpBtn").onclick=()=>{
@@ -1286,11 +1416,16 @@ async function pdrStart(){
  const ri=$("pRoute").value;
  if(ri!==""){const cd=routeCands()[+ri];if(cd){nav=navBuild(cd);if($("pStartAt").value==="first"){const w=cd.wps[0]||{lat:cd.line[0][0],lng:cd.line[0][1]};sp=[w.lat,w.lng];nav.next=cd.wps[0]?1:0;map.setView(sp,Math.max(map.getZoom(),16),{animate:false});}}}
  eng=PDR.create(Object.assign(engOpts(),{lat:sp[0],lng:sp[1],needAlign:true}));
+  flogT0=performance.now();if(devOpen()&&pc.devLog!==false){flog=[];flogPush({k:"start",build:BUILD,ua:navigator.userAgent,mode:pc.mode,h:pc.h,decl:pc.decl,gk:pc.gk||0,route:nav?(nav.name||"маршрут"):null,la:sp[0],lo:sp[1]});}
+  {const _al=eng.align,_nu=eng.nudge,_sp=eng.setPos;
+   eng.align=b=>{const q=eng.state();flogPush({k:"align",b:Math.round(b),raw:q.raw==null?null:Math.round(q.raw)});_al(b);};
+   eng.nudge=d=>{flogPush({k:"nudge",d:+d.toFixed(1)});_nu(d);};
+   eng.setPos=(la,lo)=>{flogPush({k:"setPos",la:+la.toFixed(6),lo:+lo.toFixed(6)});_sp(la,lo);};}
  eng._up=false;
  eng.onStep=onStep;
  if(!(await sensorsOn())){eng=null;return;}
  eng.setMoving(true);
- pdrPts=[[sp[0],sp[1]]];pdrOn=true;pdrPaused=false;pdrArmed=null;
+ clearPdrDraw();pdrPts=[[sp[0],sp[1]]];pdrOn=true;pdrPaused=false;pdrArmed=null;
  if(nav){$("hNavBtns").style.display="flex";$("hSnap").classList.remove("on");
   const tgt=nav.wps[nav.next]?[nav.wps[nav.next].lat,nav.wps[nav.next].lng]:nav.line[Math.min(1,nav.line.length-1)];
   const br=(Math.atan2((tgt[1]-sp[1])*Math.cos(sp[0]*Math.PI/180),tgt[0]-sp[0])*180/Math.PI+360)%360;
@@ -1349,6 +1484,7 @@ async function saveTrack(pts,steps,dist,share){
  if(share)await shareKml(name,kml);
 }
 async function pdrStop(){
+ lockEnd();flogPush({k:"stop"});flogSave();
  if(!pdrOn)return;
  const s=eng.state();
  const ch=await dialog("Завершити трек?","Кроків: "+s.steps+", відстань ≈ "+Math.round(s.dist)+" м.",[
@@ -1369,13 +1505,14 @@ $("hStop").onclick=pdrStop;
 /* калібрування довжини кроку */
 
 /* ---------- Живий компас ---------- */
-let lcOn=false,lcX=0,lcY=0,lcHave=false,lcAbs=false,lcRel=false,lcT=null;
+let lcDbgS={n:0,t0:0,a:0,b:0,g:0,type:"",pose:"",raw:0},lcOn=false,lcX=0,lcY=0,lcHave=false,lcAbs=false,lcRel=false,lcT=null;
 const lcNames=["Північ","Північ-схід","Схід","Південний схід","Південь","Південний захід","Захід","Північний захід"];
 function lcEv(e){
  if(!lcOn||e.alpha==null)return;
  const isAbs=e.type==="deviceorientationabsolute"||e.absolute===true;
  if(isAbs)lcAbs=true;else if(lcAbs)return;else lcRel=true;
  const R=PDR.rotM(e.alpha,e.beta,e.gamma),flat=Math.abs(R[2][2])>.75,ex=flat?R[0][1]:-R[0][2],ey=flat?R[1][1]:-R[1][2],m=Math.hypot(ex,ey);
+ const D=lcDbgS;if(!D.t0)D.t0=performance.now();D.n++;D.a=e.alpha;D.b=e.beta;D.g=e.gamma;D.type=isAbs?"abs":"відн";D.pose=flat?"лежить":"стоїть";D.m=m;D.raw=Math.atan2(ex,ey)*180/Math.PI;
  if(m<.15)return;
  const x=ex/m,y=ey/m;
  if(!lcHave){lcX=x;lcY=y;lcHave=true;}else{lcX+=(x-lcX)*.25;lcY+=(y-lcY)*.25;}
@@ -1387,6 +1524,9 @@ function lcDraw(){
   $("lcDeg").textContent=Math.round(h)+"°";
   $("lcName").textContent=lcNames[Math.round(h/45)%8];
   $("lcRose").setAttribute("transform","rotate("+(-h)+")");
+  const D=lcDbgS,dt=(performance.now()-D.t0)/1000;
+  $("lcDbg").textContent="датчик: "+D.type+" · "+D.pose+" · "+(dt>0?Math.round(D.n/dt):0)+" под/с\nα "+Math.round(D.a)+"  β "+Math.round(D.b)+"  γ "+Math.round(D.g)+"\nсирий курс "+Math.round(((D.raw%360)+360)%360)+"° · довжина "+(D.m||0).toFixed(2);
+  if(dt>3){D.n=0;D.t0=performance.now();}
   $("lcNote").textContent=lcAbs?(pc.cmp?(pc.cmp.rms<10?"Компас перевірено: добре ✔":pc.cmp.rms<20?"Компас так собі ⚠":"Компас збитий ✖: зробіть «вісімку»"):"Компас ще не перевіряли (крок 2)"):"⚠ Це не справжній компас (немає магнітного датчика): північ невідома. Покажу лише поворот.";
  }else{
   $("lcDeg").textContent="—°";$("lcName").textContent="чекаю датчик…";
@@ -1410,6 +1550,116 @@ function lcStop(){
 }
 $("bLiveCmp").onclick=()=>{closeSheets();lcStart();};
 $("lcClose").onclick=()=>{lcStop();openSheet("pPdr");};
+
+/* ---------- Блокування екрана від дотиків (телефон у кишені) ---------- */
+let lockOn=false,lockT=null,lastTouch=Date.now();
+function lockText(){
+ if(!eng)return;const st=eng.state(),pr=Math.round(st.steps/2);
+ const el=$("lockInfo");el.classList.toggle("bad",!!(nav&&pdrOffState));
+ el.textContent=(nav?(pdrOffState?"🔴 ЗБИЛИСЬ":"🟢 НА МАРШРУТІ"):"● ЗАПИС")+"\n"+pr+" парокр. · "+Math.round(st.dist)+" м";
+}
+function lockStart(){if(!pdrOn||lockOn)return;lockOn=true;lockText();$("lockView").style.display="flex";}
+function lockEnd(){lockOn=false;clearTimeout(lockT);$("lockView").style.display="none";$("lockFill").style.transition="none";$("lockFill").style.width="0";lastTouch=Date.now();}
+(()=>{const v=$("lockView"),f=$("lockFill");
+ const down=e=>{e.preventDefault();f.style.transition="width 2s linear";f.style.width="100%";clearTimeout(lockT);lockT=setTimeout(lockEnd,2000);};
+ const up=()=>{clearTimeout(lockT);f.style.transition="none";f.style.width="0";};
+ v.addEventListener("pointerdown",down);v.addEventListener("pointerup",up);v.addEventListener("pointercancel",up);v.addEventListener("pointerleave",up);
+ v.addEventListener("contextmenu",e=>e.preventDefault());})();
+document.addEventListener("pointerdown",()=>{lastTouch=Date.now();},true);
+$("hLock").onclick=lockStart;
+setInterval(()=>{
+ if(!pdrOn||lockOn||pc.autoLock===false||pdrArmed||calibOn)return;
+ if(document.querySelector(".sheet.open"))return;
+ if(Date.now()-lastTouch>20000)lockStart();
+},2000);
+
+/* ---------- Режим розробника, журнал польового тесту, діагностика ---------- */
+const BUILD="v8-dev";
+const LOCKED=false; // false: збірка для тестування, усе відкрито. true: кінцева збірка, тонкі налаштування лише за кодом
+function devOpen(){return !LOCKED||!!pc.dev;}
+const DEV_HASH="442cfe6b049aa";
+function h53(str){let h1=0xdeadbeef,h2=0x41c6ce57;for(let i=0;i<str.length;i++){const c=str.charCodeAt(i);h1=Math.imul(h1^c,2654435761);h2=Math.imul(h2^c,1597334677);}h1=Math.imul(h1^(h1>>>16),2246822507)^Math.imul(h2^(h2>>>13),3266489909);h2=Math.imul(h2^(h2>>>16),2246822507)^Math.imul(h1^(h1>>>13),3266489909);return(4294967296*(2097151&h2)+(h1>>>0)).toString(16);}
+let flog=[],flogT0=performance.now(),lastOri=null,lastRR=null;
+try{const sv=LS.get("flog",null);if(Array.isArray(sv))flog=sv;}catch(e){}
+function flogPush(o){
+ if(!devOpen()||pc.devLog===false)return;
+ o.t=+(((performance.now()-flogT0)/1000).toFixed(2));
+ flog.push(o);if(flog.length>80000)flog.splice(0,10000);
+}
+function flogSave(){try{LS.set("flog",flog);}catch(e){try{flog.splice(0,Math.floor(flog.length/2));LS.set("flog",flog);}catch(e2){}}}
+function devRefresh(){
+ const on=devOpen();
+ $("pDev").style.display=on?"block":"none";$("hMark").style.display=on?"":"none";
+ $("pLenDet").style.display=on?"":"none";$("pModeBox").style.display=on?"":"none";
+ if(!on)return;
+ $("pDevVer").textContent=BUILD;$("pDevLog").checked=pc.devLog!==false;
+ $("pDevInfo").textContent="Записів у журналі: "+flog.length+(flog.length?" (≈"+Math.round(JSON.stringify(flog).length/1024)+" КБ)":"");
+}
+(()=>{let n=0,tm=null;
+ $("pdrTitle").onclick=async()=>{
+  n++;clearTimeout(tm);tm=setTimeout(()=>{n=0;},2500);
+  if(n<7)return;n=0;
+  if(devOpen()){toast("Режим розробника вже відкрито (внизу вікна).");devRefresh();return;}
+  const code=await askText("Код доступу","");
+  if(code==null)return;
+  if(h53(code.trim().toLowerCase())===DEV_HASH){pc.dev=true;savePc();devRefresh();toast("Режим розробника ввімкнено. Дивіться внизу вікна.",5000);}
+  else toast("Код невірний.");
+ };
+})();
+$("pDevLog").onchange=()=>{pc.devLog=$("pDevLog").checked;savePc();};
+$("pDevOff").style.display=LOCKED?"":"none";
+$("pDevOff").onclick=()=>{pc.dev=false;savePc();devRefresh();toast("Режим розробника вимкнено.");};
+$("pDevClear").onclick=()=>{flog=[];try{LS.set("flog",[]);}catch(e){}devRefresh();toast("Журнал очищено.");};
+async function shareText(name,text){
+ try{
+  const f=new File([text],name,{type:"text/plain"});
+  if(navigator.canShare&&navigator.canShare({files:[f]})){await navigator.share({files:[f],title:name});return;}
+ }catch(e){if(e&&e.name==="AbortError")return;}
+ copyText(text);toast("Поділитися напряму не вдалося. Текст скопійовано: вставте його в повідомлення.",8000);
+}
+function stamp(){const d=new Date(),p=n=>String(n).padStart(2,"0");return d.getFullYear()+p(d.getMonth()+1)+p(d.getDate())+"-"+p(d.getHours())+p(d.getMinutes());}
+$("pDevShare").onclick=()=>{
+ if(!flog.length){toast("Журнал порожній.");return;}
+ shareText("karta-log-"+stamp()+".txt",flog.map(x=>JSON.stringify(x)).join("\n"));
+};
+$("hMark").onclick=async()=>{
+ const t=await askText("Мітка: що це за місце? (наприклад: стовп, перехрестя, 100 м від старту)","мітка");
+ if(t==null)return;
+ const p=pdrPts[pdrPts.length-1]||[0,0],st=eng?eng.state():{};
+ flogPush({k:"mark",txt:t,la:+p[0].toFixed(6),lo:+p[1].toFixed(6),n:st.steps,d:Math.round(st.dist||0)});
+ flogSave();devRefresh();toast("Мітку записано.");
+};
+let diagText="";
+$("pDevDiag").onclick=async()=>{
+ if(pdrOn||calibOn){toast("Спершу завершіть запис.");return;}
+ const out=$("pDevDiagOut");out.textContent="Тест 5 с. Тримайте телефон перед собою й повільно ним хитайте…";
+ const st={m:0,rr:0,gmin:1e9,gmax:0,rrmax:0,oa:0,orel:0,iv:null};
+ const hm=e=>{st.m++;st.iv=e.interval;const g=e.accelerationIncludingGravity;if(g&&g.x!=null){const m=Math.hypot(g.x,g.y,g.z);st.gmin=Math.min(st.gmin,m);st.gmax=Math.max(st.gmax,m);}const r=e.rotationRate;if(r&&r.alpha!=null){st.rr++;st.rrmax=Math.max(st.rrmax,Math.hypot(r.alpha,r.beta,r.gamma));}};
+ const ho=e=>{if(e.type==="deviceorientationabsolute"||e.absolute===true)st.oa++;else st.orel++;};
+ try{if(typeof DeviceMotionEvent!=="undefined"&&DeviceMotionEvent.requestPermission){await DeviceMotionEvent.requestPermission();await DeviceOrientationEvent.requestPermission();}}catch(e){}
+ window.addEventListener("devicemotion",hm);window.addEventListener("deviceorientationabsolute",ho);window.addEventListener("deviceorientation",ho);
+ await new Promise(r=>setTimeout(r,5000));
+ window.removeEventListener("devicemotion",hm);window.removeEventListener("deviceorientationabsolute",ho);window.removeEventListener("deviceorientation",ho);
+ const yn=v=>v?"є":"немає";
+ const L=[
+  "Збірка: "+BUILD,
+  "Акселерометр: "+Math.round(st.m/5)+" подій/с, сила тяжіння "+(st.m?st.gmin.toFixed(1)+"–"+st.gmax.toFixed(1):"—")+" (норма ≈9.8)",
+  "Гіроскоп (rotationRate): "+(st.rr?"є, "+Math.round(st.rr/5)+" подій/с, макс. швидкість "+st.rrmax.toFixed(1)+" (якщо при хитанні тут <10, то, ймовірно, рад/с)":"НЕМАЄ у браузерних даних"),
+  "Орієнтація абсолютна: "+Math.round(st.oa/5)+" подій/с; відносна: "+Math.round(st.orel/5)+" подій/с",
+  "Generic Sensor: Accelerometer "+yn("Accelerometer" in window)+", Gyroscope "+yn("Gyroscope" in window)+", Magnetometer "+yn("Magnetometer" in window)+", AbsoluteOrientationSensor "+yn("AbsoluteOrientationSensor" in window),
+  "Вібрація: "+yn(!!navigator.vibrate)+"; WakeLock API: "+yn(!!navigator.wakeLock)+"; міст «екран не гасне»: "+yn(!!(window.KartaNative&&KartaNative.keepOn)),
+  "Екран: "+screen.width+"×"+screen.height+" ×"+(window.devicePixelRatio||1),
+  "Система: "+navigator.userAgent
+ ];
+ diagText=L.join("\n");out.textContent=diagText;$("pDevDiagShare").style.display="block";
+};
+$("pDevDiagShare").onclick=()=>shareText("karta-diag-"+stamp()+".txt",diagText);
+setInterval(()=>{ // знімок стану раз на секунду та автозбереження журналу
+ if(!pdrOn||!eng)return;
+ const s=eng.state();
+ flogPush({k:"o",a:lastOri?+lastOri.a.toFixed(1):null,b:lastOri?+lastOri.b.toFixed(1):null,g:lastOri?+lastOri.g.toFixed(1):null,ab:lastOri?(lastOri.abs?1:0):null,raw:s.raw==null?null:Math.round(s.raw),off:Math.round(s.offset),hd:s.heading==null?null:Math.round(s.heading),fu:s.fused?1:0,gk:+(s.gk||0).toFixed(1),rr:lastRR?[+lastRR[0].toFixed(1),+lastRR[1].toFixed(1),+lastRR[2].toFixed(1)]:null,n:s.steps,al:s.needAlign?1:0});
+},1000);
+setInterval(()=>{if(pdrOn&&devOpen())flogSave();},20000);
 let calTimer=null;
 $("pCalBtn").onclick=async()=>{
  if(pdrOn){toast("Спершу завершіть запис треку.");return;}
@@ -1445,6 +1695,7 @@ $("pDraftDel").onclick=async()=>{if(await confirmDlg("Видалити неза�
 setInterval(()=>{try{renderBadges();}catch(e){}},1000);
 $("bPdr").onclick=()=>{fillPdrUi();fillRouteSelect();renderDraft();renderCmp();openSheet("pPdr");};
 $("pAuthor").value=LS.get("author","")||"";
+devRefresh();
 $("pAuthor").onchange=()=>LS.set("author",$("pAuthor").value.trim());
 fillPdrUi();
 
